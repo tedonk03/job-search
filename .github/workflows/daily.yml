@@ -22,7 +22,23 @@ jobs:
           python-version: "3.12"
       - name: Collect jobs and send WhatsApp
         env:
-          SECRETS_JSON: ${{ toJSON(secrets) }}
+          JOOBLE_KEY_NZ: ${{ secrets.JOOBLE_KEY_NZ }}
+          JOOBLE_KEY_AU: ${{ secrets.JOOBLE_KEY_AU }}
+          JOOBLE_KEY_NL: ${{ secrets.JOOBLE_KEY_NL }}
+          JOOBLE_KEY_GB: ${{ secrets.JOOBLE_KEY_GB }}
+          JOOBLE_KEY_SG: ${{ secrets.JOOBLE_KEY_SG }}
+          JOOBLE_KEY_CA: ${{ secrets.JOOBLE_KEY_CA }}
+          JOOBLE_KEY_AE: ${{ secrets.JOOBLE_KEY_AE }}
+          JOOBLE_KEY_QA: ${{ secrets.JOOBLE_KEY_QA }}
+          JOOBLE_KEY_SA: ${{ secrets.JOOBLE_KEY_SA }}
+          JOOBLE_KEY_HK: ${{ secrets.JOOBLE_KEY_HK }}
+          JOOBLE_KEY_MY: ${{ secrets.JOOBLE_KEY_MY }}
+          JOOBLE_KEY_JP: ${{ secrets.JOOBLE_KEY_JP }}
+          CAREERJET_API_KEY: ${{ secrets.CAREERJET_API_KEY }}
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          CALLMEBOT_PHONE: ${{ secrets.CALLMEBOT_PHONE }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
           DASHBOARD_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: python scripts/collect.py
       - name: Save the job list
