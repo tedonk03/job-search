@@ -51,6 +51,11 @@ SPONSOR_WORDS = re.compile(
     r"skills in demand|work visa|work permit|werkvergunning|kennismigrant|\btwv\b|\bgvva\b|overseas applicants)", re.I)
 NO_SPONSOR = re.compile(r"(no sponsorship|not sponsor|cannot sponsor|unable to sponsor|must have (full )?(working )?rights|"
                         r"citizens? (or|and) (permanent )?residents? only|nz residents only|pr only)", re.I)
+ASIAN_WORDS = re.compile(r"\b(chinese|asian|cantonese|dim ?sum|yum ?cha|dumpling|wok|szechuan|sichuan|hong kong|"
+                         r"oriental|pan.?asian|noodle|bao)\b", re.I)
+EXCLUDE = re.compile(r"\b(pastry|baker|bakery|ice cream|patissier|barista|nationality only|nationals only|"
+                     r"saudi national|emirati only|uae national)\b", re.I)
+GULF = {"ae", "qa", "sa"}
 SENIOR = re.compile(r"\b(sous|de partie|cdp|head chef|senior|lead|section)\b", re.I)
 
 
@@ -154,6 +159,8 @@ def to_job(country, raw):
     desc = clean(raw.get("description"))
     blob = f"{title} {desc}"
     sponsor = "no" if NO_SPONSOR.search(blob) else ("yes" if SPONSOR_WORDS.search(blob) else "unknown")
+    if country in GULF and sponsor == "unknown":
+        sponsor = "yes"  # Gulf employers normally provide the employment visa
     return {
         "id": f"{country}-{raw.get('id')}",
         "country": COUNTRY[country],
@@ -168,6 +175,7 @@ def to_job(country, raw):
         "snippet": desc[:400],
         "sponsor": sponsor,
         "dimsum": bool(DIMSUM_WORDS.search(blob)),
+        "asian": bool(ASIAN_WORDS.search(blob)),
         "level2_title": bool(SENIOR.search(title)),
     }
 
@@ -176,7 +184,9 @@ def score(j):
     s = 0
     s += {"yes": 40, "unknown": 10, "no": -50}[j["sponsor"]]
     s += 25 if j["dimsum"] else 0
+    s += 20 if j.get("asian") else 0
     s += {1: 20, 2: 12, 3: 10}.get(PRIORITY.get(j["cc"], 9), 0)
+    s -= 15 if j["cc"] in GULF else 0  # stepping stone, below priority countries at equal fit
     s += 8 if j["cc"] == "nz" and j["level2_title"] else 0
     return s
 
@@ -239,7 +249,12 @@ def main():
             new.append(j)
         time.sleep(1)
     cutoff = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).date().isoformat()
-    jobs = [j for j in known.values() if j.get("first_seen", today) >= cutoff]
+    jobs = [j for j in known.values() if j.get("first_seen", today) >= cutoff and not EXCLUDE.search(j["title"])]
+    for j in jobs:
+        blob = f"{j['title']} {j.get('snippet', '')}"
+        j["asian"] = bool(ASIAN_WORDS.search(blob))
+        if j["cc"] in GULF and j["sponsor"] == "unknown":
+            j["sponsor"] = "yes"
     for j in jobs:
         j["score"] = score(j)
     jobs.sort(key=lambda j: j.get("posted", ""), reverse=True)

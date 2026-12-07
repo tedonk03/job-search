@@ -106,12 +106,12 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <div class="filters">
 <label>Country <select id="fc"><option value="">All</option></select></label>
 <label><input type="checkbox" id="fs"> Mentions visa sponsorship</label>
-<label><input type="checkbox" id="fd"> Dimsum / yum cha only</label>
+<label><input type="checkbox" id="fd"> Chinese / Asian kitchen only</label>
 <label><input type="checkbox" id="fn"> New today</label>
 <label class="grow">Search <input type="search" id="fq" placeholder="title, company, city"></label>
 </div>
 <div class="scroll"><table class="jobs stack"><thead><tr><th>Job</th><th>Employer</th><th>Where</th><th>Visa</th><th class="num">Posted</th></tr></thead><tbody id="jl"></tbody></table></div>
-<p class="note">"Visa" is read from the ad text: <b>mentions sponsor</b> means the ad talks about visas or sponsorship; <b>ask</b> means it says nothing, so ask the employer; <b>no</b> means the ad says it will not sponsor. For New Zealand, always check the employer on the accredited employer list before applying.</p>
+<p class="note">"Visa" is read from the ad text: <b>mentions sponsor</b> means the ad talks about visas or sponsorship; <b>ask</b> means it says nothing, so ask the employer; <b>no</b> means the ad says it will not sponsor. In the Gulf, employers normally provide the work visa, so those jobs show as sponsored unless the ad says otherwise. For New Zealand, always check the employer on the accredited employer list before applying.</p>
 </div></section>
 
 <footer class="band"><div class="wrap">
@@ -173,7 +173,7 @@ const $=id=>document.getElementById(id);let JOBS=[],UPD="";
 const today=(()=>{const d=new Date();return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")})();
 const VT={yes:"mentions sponsor",unknown:"ask",no:"no"};
 const render=()=>{const c=$("fc").value,q=$("fq").value.toLowerCase();
-const L=JOBS.filter(j=>(!c||j.country===c)&&(!$("fs").checked||j.sponsor==="yes")&&(!$("fd").checked||j.dimsum)&&(!$("fn").checked||j.first_seen===today)&&(!q||(j.title+" "+j.company+" "+j.location).toLowerCase().includes(q)));
+const L=JOBS.filter(j=>(!c||j.country===c)&&(!$("fs").checked||j.sponsor==="yes")&&(!$("fd").checked||j.dimsum||j.asian)&&(!$("fn").checked||j.first_seen===today)&&(!q||(j.title+" "+j.company+" "+j.location).toLowerCase().includes(q)));
 $("jl").innerHTML=L.length?L.map(j=>`<tr><td><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${j.first_seen===today?'<span class="tag new">new</span>':""}<span class="sn">${esc((j.snippet||"").slice(0,180))}</span></td><td>${esc(j.company)}</td><td>${esc(j.location)}, ${esc(j.country)}</td><td><span class="tag ${esc(j.sponsor)}">${esc(VT[j.sponsor]||"ask")}</span></td><td class="num">${esc(j.posted)}</td></tr>`).join(""):`<tr><td colspan="5">${JOBS.length?"No jobs match these filters.":"No jobs collected yet. The first run fills this list."}</td></tr>`;
 $("upd").textContent=JOBS.length?`${L.length} of ${JOBS.length} jobs shown, best matches first. Updated ${UPD}.`:"No jobs collected yet.";};
 ["fc","fs","fd","fn"].forEach(i=>$(i).addEventListener("change",render));$("fq").addEventListener("input",render);
