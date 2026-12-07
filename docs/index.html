@@ -102,7 +102,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <section class="band" id="live"><div class="wrap">
 <h2>Today's job list</h2>
 <p class="lede" id="upd">Loading jobs…</p>
-<p class="note">Jobs by <a href="https://www.careerjet.com">Careerjet</a> and <a href="https://jooble.org">Jooble</a>. Each job opens on its original site.</p>
+<p class="note">Jobs by <a target="_blank" rel="noopener" href="https://www.careerjet.com">Careerjet</a> and <a target="_blank" rel="noopener" href="https://jooble.org">Jooble</a>. Each job opens on its original site.</p>
 <div class="filters">
 <label>Country <select id="fc"><option value="">All</option></select></label>
 <label><input type="checkbox" id="fs"> Mentions visa sponsorship</label>
@@ -117,15 +117,15 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <footer class="band"><div class="wrap">
 <h3>Sources</h3>
 <ul>
-<li><a href="https://www.immigration.govt.nz/assets/inz/documents/forms-and-guides/Fees-Guide-INZ-1028.pdf">Immigration New Zealand fees guide (AEWV NZ$480 + NZ$1,060 levy, Indonesia band)</a></li>
-<li><a href="https://www.immigration.govt.nz/about-us/news-centre/english-language-requirements-extended-to-aewv-skill-level-3-roles/">INZ: English required for skill level 3 roles from 1 June 2026</a></li>
-<li><a href="https://www.immigration.govt.nz/work/requirements-for-work-visas/green-list-occupations-qualifications-and-skills/national-occupation-list-occupations-used-for-an-aewv/">INZ National Occupation List: Chef de Partie and Sous Chef at level 2, Other Chef at level 3</a></li>
-<li><a href="https://ielts.co.nz/about/news-and-articles/article-do-you-need-ielts-for-aewv-application">IELTS NZ: AEWV minimum 4.0 overall where English applies</a></li>
-<li><a href="https://www.mondaq.com/australia/work-visas/1813718/whats-changing-from-1-july-2026-higher-salary-thresholds-visa-charges-and-government-fees">Australia 482 fee AUD 4,015 and salary floor AUD 79,423 from 1 July 2026</a></li>
-<li><a href="https://visaenvoy.com/skills-in-demand-visa/482-sid-english-requirements/">Australia 482 English: IELTS 5.0 in each band</a></li>
-<li><a href="https://www.visaverge.com/news/japan-eats-up-5-year-specified-skilled-worker-visa-quota-fast-in-food-service/">Japan food service SSW applications stopped after 13 April 2026</a></li>
-<li><a href="https://treeglobalpartners.com/en/articles/skilled-labor-visa-guide/">Japan Skilled Labor visa: 10 years for foreign cuisine cooks</a></li>
-<li><a href="https://uwv.nl/en/employers/forms/arranging-work-and-residence-permits-for-chefs-specialising-in-asian-food">UWV: hiring Asian chefs in the Netherlands (rules since 1 July 2024)</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.immigration.govt.nz/assets/inz/documents/forms-and-guides/Fees-Guide-INZ-1028.pdf">Immigration New Zealand fees guide (AEWV NZ$480 + NZ$1,060 levy, Indonesia band)</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.immigration.govt.nz/about-us/news-centre/english-language-requirements-extended-to-aewv-skill-level-3-roles/">INZ: English required for skill level 3 roles from 1 June 2026</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.immigration.govt.nz/work/requirements-for-work-visas/green-list-occupations-qualifications-and-skills/national-occupation-list-occupations-used-for-an-aewv/">INZ National Occupation List: Chef de Partie and Sous Chef at level 2, Other Chef at level 3</a></li>
+<li><a target="_blank" rel="noopener" href="https://ielts.co.nz/about/news-and-articles/article-do-you-need-ielts-for-aewv-application">IELTS NZ: AEWV minimum 4.0 overall where English applies</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.mondaq.com/australia/work-visas/1813718/whats-changing-from-1-july-2026-higher-salary-thresholds-visa-charges-and-government-fees">Australia 482 fee AUD 4,015 and salary floor AUD 79,423 from 1 July 2026</a></li>
+<li><a target="_blank" rel="noopener" href="https://visaenvoy.com/skills-in-demand-visa/482-sid-english-requirements/">Australia 482 English: IELTS 5.0 in each band</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.visaverge.com/news/japan-eats-up-5-year-specified-skilled-worker-visa-quota-fast-in-food-service/">Japan food service SSW applications stopped after 13 April 2026</a></li>
+<li><a target="_blank" rel="noopener" href="https://treeglobalpartners.com/en/articles/skilled-labor-visa-guide/">Japan Skilled Labor visa: 10 years for foreign cuisine cooks</a></li>
+<li><a target="_blank" rel="noopener" href="https://uwv.nl/en/employers/forms/arranging-work-and-residence-permits-for-chefs-specialising-in-asian-food">UWV: hiring Asian chefs in the Netherlands (rules since 1 July 2024)</a></li>
 </ul>
 <p>Exchange rates used: NZ$1 ≈ IDR 9,700, AU$1 ≈ IDR 10,800, €1 ≈ IDR 19,000. Gulf figures are less researched than the four priority countries.</p>
 </div></footer>
@@ -174,12 +174,12 @@ const today=(()=>{const d=new Date();return d.getUTCFullYear()+"-"+String(d.getU
 const VT={yes:"mentions sponsor",unknown:"ask",no:"no"};
 const render=()=>{const c=$("fc").value,q=$("fq").value.toLowerCase();
 const L=JOBS.filter(j=>(!c||j.country===c)&&(!$("fs").checked||j.sponsor==="yes")&&(!$("fd").checked||j.dimsum)&&(!$("fn").checked||j.first_seen===today)&&(!q||(j.title+" "+j.company+" "+j.location).toLowerCase().includes(q)));
-$("jl").innerHTML=L.length?L.map(j=>`<tr><td><a href="${esc(j.url)}">${esc(j.title)}</a>${j.first_seen===today?'<span class="tag new">new</span>':""}<span class="sn">${esc((j.snippet||"").slice(0,180))}</span></td><td>${esc(j.company)}</td><td>${esc(j.location)}, ${esc(j.country)}</td><td><span class="tag ${esc(j.sponsor)}">${esc(VT[j.sponsor]||"ask")}</span></td><td class="num">${esc(j.posted)}</td></tr>`).join(""):`<tr><td colspan="5">${JOBS.length?"No jobs match these filters.":"No jobs collected yet. The first run fills this list."}</td></tr>`;
+$("jl").innerHTML=L.length?L.map(j=>`<tr><td><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${j.first_seen===today?'<span class="tag new">new</span>':""}<span class="sn">${esc((j.snippet||"").slice(0,180))}</span></td><td>${esc(j.company)}</td><td>${esc(j.location)}, ${esc(j.country)}</td><td><span class="tag ${esc(j.sponsor)}">${esc(VT[j.sponsor]||"ask")}</span></td><td class="num">${esc(j.posted)}</td></tr>`).join(""):`<tr><td colspan="5">${JOBS.length?"No jobs match these filters.":"No jobs collected yet. The first run fills this list."}</td></tr>`;
 $("upd").textContent=JOBS.length?`${L.length} of ${JOBS.length} jobs shown, best matches first. Updated ${UPD}.`:"No jobs collected yet.";};
 ["fc","fs","fd","fn"].forEach(i=>$(i).addEventListener("change",render));$("fq").addEventListener("input",render);
 fetch("jobs.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{JOBS=d.jobs||[];UPD=d.updated||"";
 [...new Set(JOBS.map(j=>j.country))].forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;$("fc").appendChild(o)});render()}).catch(()=>{$("upd").textContent="Could not load the job list."});
-document.getElementById("jobs-list").innerHTML=J.map(([c,l])=>`<h3 style="margin-top:18px">${esc(c)}</h3><div class="links">${l.map(([t,u])=>`<a href="${esc(u)}">${esc(t)}</a>`).join("")}</div>`).join("");
+document.getElementById("jobs-list").innerHTML=J.map(([c,l])=>`<h3 style="margin-top:18px">${esc(c)}</h3><div class="links">${l.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>`).join("");
 }
 </script>
 </body>
