@@ -121,8 +121,19 @@ def secret(name):
         return None
 
 
+JOOBLE_ALT_LOCATIONS = {"jp": ["日本", "Japan", "東京都", ""]}
+
+
 def jooble(country, what, key):
-    body = json.dumps({"keywords": what, "location": JOOBLE_LOCATION[country], "ResultOnPage": 50}).encode()
+    for loc in JOOBLE_ALT_LOCATIONS.get(country, [JOOBLE_LOCATION[country]]):
+        res = _jooble(country, what, key, loc)
+        if res:
+            return res
+    return []
+
+
+def _jooble(country, what, key, location):
+    body = json.dumps({"keywords": what, "location": location, "ResultOnPage": 50}).encode()
     last = None
     for host in (f"https://{country}.jooble.org", "https://jooble.org"):
         req = urllib.request.Request(f"{host}/api/{key}", data=body, method="POST",
@@ -130,8 +141,10 @@ def jooble(country, what, key):
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 data = json.load(r)
+            print(f"  jooble {host} '{what}' @ '{location}': {len(data.get('jobs', []))} jobs")
             break
         except Exception as e:
+            print(f"  jooble {host} '{what}' @ '{location}': {e}")
             last = e
     else:
         raise last
