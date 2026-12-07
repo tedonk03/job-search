@@ -31,9 +31,16 @@ SEARCHES = {
     "gb": ["dim sum chef"],
     "sg": ["dim sum chef"],
     "ca": ["dim sum chef"],
+    "ae": ["dim sum chef", "chinese chef"],
+    "qa": ["dim sum chef", "chinese chef"],
+    "sa": ["dim sum chef", "chinese chef"],
+    "hk": ["dim sum chef"],
+    "my": ["dim sum chef"],
+    "jp": ["dim sum chef", "chinese chef"],
 }
 COUNTRY = {"nz": "New Zealand", "au": "Australia", "nl": "Netherlands", "gb": "United Kingdom",
-           "sg": "Singapore", "ca": "Canada"}
+           "sg": "Singapore", "ca": "Canada", "ae": "UAE", "qa": "Qatar", "sa": "Saudi Arabia",
+           "hk": "Hong Kong", "my": "Malaysia", "jp": "Japan"}
 PRIORITY = {"nz": 1, "au": 2, "nl": 3}
 
 # A job must look like a kitchen role to be kept.
@@ -92,7 +99,18 @@ def _cj_date(d):
 
 
 JOOBLE_LOCATION = {"nz": "New Zealand", "au": "Australia", "nl": "Nederland", "gb": "United Kingdom",
-                   "sg": "Singapore", "ca": "Canada"}
+                   "sg": "Singapore", "ca": "Canada", "ae": "United Arab Emirates", "qa": "Qatar",
+                   "sa": "Saudi Arabia", "hk": "Hong Kong", "my": "Malaysia", "jp": "Japan"}
+
+
+def secret(name):
+    """Read a secret from its own env var, or from SECRETS_JSON (all repo secrets passed by the workflow)."""
+    if os.environ.get(name):
+        return os.environ[name]
+    try:
+        return json.loads(os.environ.get("SECRETS_JSON") or "{}").get(name)
+    except ValueError:
+        return None
 
 
 def jooble(country, what, key):
@@ -116,15 +134,15 @@ def jooble(country, what, key):
 
 def sources():
     """Yield (name, fetch function) for every job source that has a key."""
-    if os.environ.get("CAREERJET_API_KEY"):
-        k = os.environ["CAREERJET_API_KEY"]
-        yield "careerjet", lambda cc, w: careerjet(cc, w, k)
-    jk = {cc: os.environ[f"JOOBLE_KEY_{cc.upper()}"] for cc in SEARCHES if os.environ.get(f"JOOBLE_KEY_{cc.upper()}")}
+    if secret("CAREERJET_API_KEY"):
+        k = secret("CAREERJET_API_KEY")
+        yield "careerjet", lambda cc, w: careerjet(cc, w, k) if cc in CJ_LOCALE else []
+    jk = {cc: secret(f"JOOBLE_KEY_{cc.upper()}") for cc in SEARCHES if secret(f"JOOBLE_KEY_{cc.upper()}")}
     if jk:
         yield "jooble", lambda cc, w: jooble(cc, w, jk[cc]) if cc in jk else []
-    if os.environ.get("ADZUNA_APP_ID") and os.environ.get("ADZUNA_APP_KEY"):
-        a, b = os.environ["ADZUNA_APP_ID"], os.environ["ADZUNA_APP_KEY"]
-        yield "adzuna", lambda cc, w: adzuna(cc, w, a, b)
+    if secret("ADZUNA_APP_ID") and secret("ADZUNA_APP_KEY"):
+        a, b = secret("ADZUNA_APP_ID"), secret("ADZUNA_APP_KEY")
+        yield "adzuna", lambda cc, w: adzuna(cc, w, a, b) if cc in ("nz", "au", "nl", "gb", "sg", "ca") else []
 
 
 def clean(text):
@@ -170,7 +188,7 @@ def load():
 
 
 def send_whatsapp(new_jobs, total):
-    phone, key = os.environ.get("CALLMEBOT_PHONE"), os.environ.get("CALLMEBOT_APIKEY")
+    phone, key = secret("CALLMEBOT_PHONE"), secret("CALLMEBOT_APIKEY")
     if not (phone and key):
         print("WhatsApp not configured; skipping message.")
         return
