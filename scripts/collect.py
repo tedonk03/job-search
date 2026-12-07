@@ -1,7 +1,8 @@
 """Collect dimsum / Chinese chef jobs from Adzuna, keep a rolling list, and send new ones to WhatsApp.
 
 Environment variables (set as GitHub Actions secrets). At least one job source is needed:
-  CAREERJET_API_KEY               free Careerjet publisher key (recommended)
+  CAREERJET_API_KEY               free Careerjet publisher key
+  JOOBLE_KEY_NZ, JOOBLE_KEY_AU, JOOBLE_KEY_NL  free Jooble keys, one per country (nz.jooble.org/api/about etc.)
   ADZUNA_APP_ID, ADZUNA_APP_KEY   optional; Adzuna's free plan only allows 25 test calls
   CALLMEBOT_PHONE, CALLMEBOT_APIKEY  optional; when both are set, a WhatsApp summary is sent
   DASHBOARD_URL                   optional; link included in the WhatsApp message
@@ -90,11 +91,37 @@ def _cj_date(d):
     return str(d)[:10]
 
 
+JOOBLE_LOCATION = {"nz": "New Zealand", "au": "Australia", "nl": "Nederland", "gb": "United Kingdom",
+                   "sg": "Singapore", "ca": "Canada"}
+
+
+def jooble(country, what, key):
+    body = json.dumps({"keywords": what, "location": JOOBLE_LOCATION[country], "ResultOnPage": 50}).encode()
+    last = None
+    for host in (f"https://{country}.jooble.org", "https://jooble.org"):
+        req = urllib.request.Request(f"{host}/api/{key}", data=body, method="POST",
+                                     headers={"Content-Type": "application/json", "User-Agent": "dimsum-chef-jobs/1.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.load(r)
+            break
+        except Exception as e:
+            last = e
+    else:
+        raise last
+    return [{"id": "jb" + str(j.get("id")), "title": j.get("title"), "description": j.get("snippet"),
+             "company": {"display_name": j.get("company")}, "location": {"display_name": j.get("location")},
+             "created": (j.get("updated") or "")[:10], "redirect_url": j.get("link")} for j in data.get("jobs", [])]
+
+
 def sources():
     """Yield (name, fetch function) for every job source that has a key."""
     if os.environ.get("CAREERJET_API_KEY"):
         k = os.environ["CAREERJET_API_KEY"]
         yield "careerjet", lambda cc, w: careerjet(cc, w, k)
+    jk = {cc: os.environ[f"JOOBLE_KEY_{cc.upper()}"] for cc in SEARCHES if os.environ.get(f"JOOBLE_KEY_{cc.upper()}")}
+    if jk:
+        yield "jooble", lambda cc, w: jooble(cc, w, jk[cc]) if cc in jk else []
     if os.environ.get("ADZUNA_APP_ID") and os.environ.get("ADZUNA_APP_KEY"):
         a, b = os.environ["ADZUNA_APP_ID"], os.environ["ADZUNA_APP_KEY"]
         yield "adzuna", lambda cc, w: adzuna(cc, w, a, b)
@@ -169,7 +196,7 @@ def send_whatsapp(new_jobs, total):
 def main():
     srcs = list(sources())
     if not srcs:
-        print("No job source key set yet (CAREERJET_API_KEY). Publishing the dashboard without collecting.")
+        print("No job source key set yet (CAREERJET_API_KEY or JOOBLE_KEY_NZ/AU/NL). Publishing the dashboard without collecting.")
         return
     store = load()
     known = {j["id"]: j for j in store["jobs"]}
