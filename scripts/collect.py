@@ -231,7 +231,7 @@ def main():
         return
     store = load()
     known = {j["id"]: j for j in store["jobs"]}
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()  # date in WIB
     new = []
     combos = [(n, f, cc, w) for n, f in srcs for cc, ph in SEARCHES.items() for w in ph]
     for name, fetch, cc, what in combos:
@@ -265,7 +265,8 @@ def main():
     jobs.sort(key=lambda j: j["score"], reverse=True)
     wib = datetime.now(timezone(timedelta(hours=7)))
     bln = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][wib.month - 1]
-    store = {"updated": f"{wib.day} {bln} {wib.year} {wib:%H.%M} WIB", "jobs": jobs}
+    store = {"updated": f"{wib.day} {bln} {wib.year} {wib:%H.%M} WIB", "run_date": today, "new_count": len(new),
+             "jobs": jobs}
     DATA.write_text(json.dumps(store, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(new)} new, {len(jobs)} total")
     send_whatsapp(new, len(jobs))
