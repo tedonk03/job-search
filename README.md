@@ -10,7 +10,7 @@ Every day at 06:00 Jakarta time, GitHub Actions:
 
 ## One-time setup
 
-1. **Pages:** Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+1. **Pages:** Settings → Pages → Build and deployment → Source: **Deploy from a branch**, Branch: **main**, folder **/docs**, Save.
 2. **Careerjet key (free):** create a publisher account at https://www.careerjet.com/partners/ (use the dashboard URL below as your website), then get the API key from the publisher area. Go to Settings → Secrets and variables → Actions → New repository secret and add `CAREERJET_API_KEY`.
    - Optional: `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` (Adzuna's free plan only allows 25 test calls, so it is not used by default).
 3. **WhatsApp (optional, add later):**
