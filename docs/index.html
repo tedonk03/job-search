@@ -71,7 +71,24 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
 .jobs .sn{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;font-weight:700;white-space:nowrap}
 .tag.yes{background:#5fd08e;color:#111}.tag.unknown{background:light-dark(#e7dfcf,#2f2a22)}.tag.no{background:#8f8a80;color:#fff}.tag.new{background:var(--red);color:#fff;margin-left:6px}
-@media(max-width:600px){.bar{grid-template-columns:90px 1fr 70px;font-size:13px}
+@media(max-width:600px){
+.top{padding-top:16px}.top h1{font-size:26px}.top .lede{font-size:14px}
+.tabs{padding:0 8px}.tabs button{padding:10px 10px;font-size:15px}
+.band{padding:18px 14px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0}
+.filters label{font-size:14px;min-height:40px}.filters label:first-child,.filters .grow{grid-column:1/-1}
+.jobs thead{display:none}.jobs,.jobs tbody{display:block}
+.jobs tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.jobs td{display:block;border:0;padding:0;font-size:14px}
+.jobs td:nth-child(1){grid-column:1/-1;font-size:16px}
+.jobs td:nth-child(2),.jobs td:nth-child(3){grid-column:1;color:var(--mute)}
+.jobs td:nth-child(4){grid-column:2;grid-row:2;align-self:start}
+.jobs td:nth-child(5){grid-column:2;grid-row:3;text-align:right;color:var(--mute);font-size:13px}
+.jobs .sn{display:none}
+.kpis{grid-template-columns:1fr 1fr}.kpi b{font-size:22px}.kpi span{font-size:13px}
+.board td.c{font-size:17px}
+.links a{flex:1 1 calc(50% - 8px);justify-content:center;text-align:center}
+.bar{grid-template-columns:90px 1fr 70px;font-size:13px}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #34302a}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:#b9b1a2;font-weight:400;font-size:12px}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -95,7 +112,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <label><input type="checkbox" id="fn"> New today</label>
 <label class="grow">Search <input type="search" id="fq" placeholder="title, company, city"></label>
 </div>
-<div class="scroll"><table class="jobs stack"><thead><tr><th>Job</th><th>Employer</th><th>Where</th><th>Visa</th><th class="num">Posted</th></tr></thead><tbody id="jl"></tbody></table></div>
+<div class="scroll"><table class="jobs"><thead><tr><th>Job</th><th>Employer</th><th>Where</th><th>Visa</th><th class="num">Posted</th></tr></thead><tbody id="jl"></tbody></table></div>
 <p class="note">"Visa" is read from the ad text: <b>mentions sponsor</b> means the ad talks about visas or sponsorship; <b>ask</b> means it says nothing, so ask the employer; <b>no</b> means the ad says it will not sponsor. In the Gulf, employers normally provide the work visa, so those jobs show as sponsored unless the ad says otherwise. For New Zealand, always check the employer on the accredited employer list before applying.</p>
 </div></section>
 </div>
