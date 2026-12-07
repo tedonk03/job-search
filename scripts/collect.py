@@ -169,7 +169,8 @@ def send_whatsapp(new_jobs, total):
 def main():
     srcs = list(sources())
     if not srcs:
-        sys.exit("Set CAREERJET_API_KEY (or ADZUNA_APP_ID and ADZUNA_APP_KEY) as a secret.")
+        print("No job source key set yet (CAREERJET_API_KEY). Publishing the dashboard without collecting.")
+        return
     store = load()
     known = {j["id"]: j for j in store["jobs"]}
     today = datetime.now(timezone.utc).date().isoformat()
