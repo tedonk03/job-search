@@ -48,6 +48,13 @@ a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
 .warn{border-left:4px solid var(--red);padding:12px 16px;background:var(--card);margin-top:18px}
 .toc{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-top:18px}
 details{margin-top:10px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.top{padding-bottom:8px}.top h1{margin-bottom:.2em}.live{padding-top:8px}
+.more{margin:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.more>summary{list-style:none;display:block;padding-block:18px}.more>summary::-webkit-details-marker{display:none}
+.sumrow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;max-width:1240px;margin:0 auto}
+.sumrow b{font:700 22px "Archivo Narrow",sans-serif}.sumrow b::before{content:"+ ";color:var(--red)}
+.more[open] .sumrow b::before{content:"− "}.sumrow small{color:var(--mute);font-weight:400;font-size:15px}
+.more>summary:hover b,.more>summary:focus-visible b{text-decoration:underline;text-decoration-color:var(--red)}
 footer{font-size:13px;color:var(--mute)}footer li{margin:.2em 0}
 pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
 .filters{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin:14px 0}
@@ -63,43 +70,11 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #34302a}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:#b9b1a2;font-weight:400;font-size:12px}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
-<header class="band"><div class="wrap">
-<h1>New Zealand is the best first move: apply as Chef de Partie, no English test needed</h1>
-<p class="lede">Routes abroad for an Indonesian dimsum chef with 5 years of experience, age 32, beginner English, no Japanese, and a budget of about IDR 40 juta. Visa rules and fees were checked on 7 December 2026. Amounts in rupiah use rough exchange rates, so treat them as estimates.</p>
-<div class="kpis">
-<div class="kpi"><b>≈ IDR 32 jt</b><span>New Zealand: visa, documents, flight and two weeks of living costs</span></div>
-<div class="kpi"><b>NZ$1,540</b><span>New Zealand work visa fee (NZ$480 fee + NZ$1,060 levy)</span></div>
-<div class="kpi"><b>IELTS 5.0</b><span>Needed in every band for Australia. New Zealand Chef de Partie and Sous Chef need none.</span></div>
-<div class="kpi"><b>Closed</b><span>Japan for now: food service quota is full and the chef visa needs 10 years</span></div>
-</div>
-<nav class="toc"><a href="#live">Today's jobs</a><a href="#board">Routes board</a><a href="#budget">Budget</a><a href="#countries">Country details</a><a href="#jobs">Search jobs now</a><a href="#next">Coming next</a></nav>
+<header class="band top"><div class="wrap">
+<h1>Dimsum chef jobs abroad</h1>
+<p class="lede">New chef jobs in New Zealand, Australia, the Netherlands and the Gulf, updated every morning at 06:00 WIB. Jobs that mention visa sponsorship and Chinese or Asian kitchens come first.</p>
 </div></header>
-
-<section class="band boardwrap" id="board"><div class="wrap">
-<h2>Routes board</h2>
-<div class="scroll"><table class="board stack"><thead><tr><th>Country</th><th>Route</th><th>Status for this chef</th><th>English</th><th class="num">Visa fee</th><th class="num">Est. total to go</th><th>Who does paperwork</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="note">"Est. total" is what the chef pays to get there: visa, documents, flight and a small cash buffer. It assumes the employer pays the employer-side fees, as the law requires in each country.</p>
-</div></section>
-
-<section class="band" id="budget"><div class="wrap">
-<h2>What each route costs against the IDR 40 juta budget</h2>
-<p class="lede">Australia only fits the budget if the employer also pays the visa fee. Many sponsors do, so ask.</p>
-<div class="bars" id="bars"></div>
-</div></section>
-
-<section class="band" id="countries"><div class="wrap">
-<h2>Country details</h2>
-<div class="cards" id="cards"></div>
-<div class="warn"><b>Never pay an employer or agent for a job offer or sponsorship.</b> In New Zealand and Australia it is illegal for an employer to charge a worker for sponsorship, and the UAE bans recruitment fees for workers. Real visa fees are paid to the government. Before leaving, register with Indonesia's migrant worker ministry (KP2MI, formerly BP2MI) so you are protected if something goes wrong.</div>
-</div></section>
-
-<section class="band" id="jobs"><div class="wrap">
-<h2>Search jobs now</h2>
-<p class="lede">These open live searches on each job site. Until the daily list is running, check them a few times a week. Search words that work: "dim sum chef", "dumpling chef", "Chinese chef", "yum cha", "Cantonese chef", plus "visa sponsorship".</p>
-<div id="jobs-list"></div>
-</div></section>
-
-<section class="band" id="live"><div class="wrap">
+<section class="band live" id="live"><div class="wrap">
 <h2>Today's job list</h2>
 <p class="lede" id="upd">Loading jobs…</p>
 <p class="note">Jobs by <a target="_blank" rel="noopener" href="https://www.careerjet.com">Careerjet</a> and <a target="_blank" rel="noopener" href="https://jooble.org">Jooble</a>. Each job opens on its original site.</p>
@@ -113,7 +88,38 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <div class="scroll"><table class="jobs stack"><thead><tr><th>Job</th><th>Employer</th><th>Where</th><th>Visa</th><th class="num">Posted</th></tr></thead><tbody id="jl"></tbody></table></div>
 <p class="note">"Visa" is read from the ad text: <b>mentions sponsor</b> means the ad talks about visas or sponsorship; <b>ask</b> means it says nothing, so ask the employer; <b>no</b> means the ad says it will not sponsor. In the Gulf, employers normally provide the work visa, so those jobs show as sponsored unless the ad says otherwise. For New Zealand, always check the employer on the accredited employer list before applying.</p>
 </div></section>
-
+<details class="more" id="more"><summary class="band"><span class="wrap sumrow"><b>Visa routes, costs and steps</b><small>Best first move: New Zealand as Chef de Partie, no English test needed. Tap to show or hide.</small></span></summary>
+<section class="band"><div class="wrap">
+<h2>New Zealand is the best first move: apply as Chef de Partie, no English test needed</h2>
+<p class="lede">Routes abroad for an Indonesian dimsum chef with 5 years of experience, age 32, beginner English, no Japanese, and a budget of about IDR 40 juta. Visa rules and fees were checked on 7 December 2026. Amounts in rupiah use rough exchange rates, so treat them as estimates.</p>
+<div class="kpis">
+<div class="kpi"><b>≈ IDR 32 jt</b><span>New Zealand: visa, documents, flight and two weeks of living costs</span></div>
+<div class="kpi"><b>NZ$1,540</b><span>New Zealand work visa fee (NZ$480 fee + NZ$1,060 levy)</span></div>
+<div class="kpi"><b>IELTS 5.0</b><span>Needed in every band for Australia. New Zealand Chef de Partie and Sous Chef need none.</span></div>
+<div class="kpi"><b>Closed</b><span>Japan for now: food service quota is full and the chef visa needs 10 years</span></div>
+</div>
+</div></section>
+<section class="band boardwrap" id="board"><div class="wrap">
+<h2>Routes board</h2>
+<div class="scroll"><table class="board stack"><thead><tr><th>Country</th><th>Route</th><th>Status for this chef</th><th>English</th><th class="num">Visa fee</th><th class="num">Est. total to go</th><th>Who does paperwork</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">"Est. total" is what the chef pays to get there: visa, documents, flight and a small cash buffer. It assumes the employer pays the employer-side fees, as the law requires in each country.</p>
+</div></section>
+<section class="band" id="budget"><div class="wrap">
+<h2>What each route costs against the IDR 40 juta budget</h2>
+<p class="lede">Australia only fits the budget if the employer also pays the visa fee. Many sponsors do, so ask.</p>
+<div class="bars" id="bars"></div>
+</div></section>
+<section class="band" id="countries"><div class="wrap">
+<h2>Country details</h2>
+<div class="cards" id="cards"></div>
+<div class="warn"><b>Never pay an employer or agent for a job offer or sponsorship.</b> In New Zealand and Australia it is illegal for an employer to charge a worker for sponsorship, and the UAE bans recruitment fees for workers. Real visa fees are paid to the government. Before leaving, register with Indonesia's migrant worker ministry (KP2MI, formerly BP2MI) so you are protected if something goes wrong.</div>
+</div></section>
+<section class="band" id="jobs"><div class="wrap">
+<h2>Search jobs now</h2>
+<p class="lede">These open live searches on each job site. Until the daily list is running, check them a few times a week. Search words that work: "dim sum chef", "dumpling chef", "Chinese chef", "yum cha", "Cantonese chef", plus "visa sponsorship".</p>
+<div id="jobs-list"></div>
+</div></section>
+</details>
 <footer class="band"><div class="wrap">
 <h3>Sources</h3>
 <ul>
