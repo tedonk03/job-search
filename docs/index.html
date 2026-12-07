@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dimsum chef routes abroad</title>
+<title>Lowongan chef dimsum luar negeri</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +41,7 @@ a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
 .card ol,.card ul{padding-left:20px;margin:.4em 0}.card li{margin:.25em 0}
-.cost{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}.cost td{padding:4px 0;border-bottom:1px dashed var(--line)}.cost tr:last-child td{font-weight:700;border:0}
+.cost .to{text-align:right;font-weight:600;padding-left:10px}.cost{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}.cost td{padding:4px 0;border-bottom:1px dashed var(--line)}.cost tr:last-child td{font-weight:700;border:0}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:4px;text-decoration:none;background:var(--card);font-weight:600;font-size:14px}
 .links a:hover,.links a:focus-visible{border-color:var(--red);outline:none}
@@ -51,7 +51,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:600;min-height:32px}
 .top{padding-bottom:8px}.top h1{margin-bottom:.2em}.live{padding-top:8px}
 .tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}
 .tabrow{display:flex;gap:4px;overflow-x:auto}
-.tabs button{font:600 16px Archivo,sans-serif;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;min-height:48px;cursor:pointer;white-space:nowrap}
+.tabs button{flex:none;font:600 15px Archivo,sans-serif;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;min-height:48px;cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
 .tabs button:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
 .more{margin:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -73,7 +73,7 @@ pre,.scroll{overflow-x:auto}html{scroll-padding-top:20px}
 .tag.yes{background:#5fd08e;color:#111}.tag.unknown{background:light-dark(#e7dfcf,#2f2a22)}.tag.no{background:#8f8a80;color:#fff}.tag.new{background:var(--red);color:#fff;margin-left:6px}
 @media(max-width:600px){
 .top{padding-top:16px}.top h1{font-size:26px}.top .lede{font-size:14px}
-.tabs{padding:0 8px}.tabs button{padding:10px 10px;font-size:15px}
+.tabs{padding:0 6px}.tabs button{padding:10px 7px;font-size:14px}
 .band{padding:18px 14px}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:8px 0}
 .filters label{font-size:14px;min-height:40px}.filters label:first-child,.filters .grow{grid-column:1/-1}
@@ -93,133 +93,175 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
 <header class="band top"><div class="wrap">
-<h1>Dimsum chef jobs abroad</h1>
-<p class="lede" style="margin:0">New chef jobs in New Zealand, Australia, the Netherlands and the Gulf, updated every morning at 06:00 WIB. Jobs that mention visa sponsorship and Chinese or Asian kitchens come first.</p>
+<h1>Lowongan chef dimsum di luar negeri</h1>
+<p class="lede" style="margin:0">Lowongan chef baru di Selandia Baru, Australia, Belanda, Jepang dan Timur Tengah, diperbarui setiap pagi jam 06.00 WIB. Lowongan yang menyebut sponsor visa dan dapur Chinese/Asia tampil paling atas.</p>
 </div></header>
 <nav class="tabs" role="tablist"><div class="wrap tabrow">
-<button role="tab" data-p="jobs" aria-selected="true">Today's jobs</button>
-<button role="tab" data-p="guide" aria-selected="false">Visa routes &amp; costs</button>
-<button role="tab" data-p="sites" aria-selected="false">Job sites</button>
+<button role="tab" data-p="jobs" aria-selected="true">Lowongan</button>
+<button role="tab" data-p="guide" aria-selected="false">Visa &amp; biaya</button>
+<button role="tab" data-p="tips" aria-selected="false">Tips melamar</button>
+<button role="tab" data-p="sites" aria-selected="false">Situs lain</button>
 </div></nav>
 <div class="pane" id="pane-jobs">
 <section class="band live" id="live"><div class="wrap">
-<p class="lede" id="upd">Loading jobs…</p>
-<p class="note">Jobs by <a target="_blank" rel="noopener" href="https://www.careerjet.com">Careerjet</a> and <a target="_blank" rel="noopener" href="https://jooble.org">Jooble</a>. Each job opens on its original site.</p>
+<p class="lede" id="upd">Memuat lowongan…</p>
+<p class="note">Lowongan dari <a target="_blank" rel="noopener" href="https://jooble.org">Jooble</a> dan <a target="_blank" rel="noopener" href="https://www.careerjet.com">Careerjet</a>. Setiap tautan membuka iklan aslinya di tab baru.</p>
 <div class="filters">
-<label>Country <select id="fc"><option value="">All</option></select></label>
-<label><input type="checkbox" id="fs"> Mentions visa sponsorship</label>
-<label><input type="checkbox" id="fd"> Chinese / Asian kitchen only</label>
-<label><input type="checkbox" id="fn"> New today</label>
-<label class="grow">Search <input type="search" id="fq" placeholder="title, company, city"></label>
+<label>Negara <select id="fc"><option value="">Semua</option></select></label>
+<label><input type="checkbox" id="fs"> Menyebut sponsor visa</label>
+<label><input type="checkbox" id="fd"> Hanya dapur Chinese / Asia</label>
+<label><input type="checkbox" id="fn"> Baru hari ini</label>
+<label class="grow">Cari <input type="search" id="fq" placeholder="posisi, perusahaan, kota"></label>
 </div>
-<div class="scroll"><table class="jobs"><thead><tr><th>Job</th><th>Employer</th><th>Where</th><th>Visa</th><th class="num">Posted</th></tr></thead><tbody id="jl"></tbody></table></div>
-<p class="note">"Visa" is read from the ad text: <b>mentions sponsor</b> means the ad talks about visas or sponsorship; <b>ask</b> means it says nothing, so ask the employer; <b>no</b> means the ad says it will not sponsor. In the Gulf, employers normally provide the work visa, so those jobs show as sponsored unless the ad says otherwise. For New Zealand, always check the employer on the accredited employer list before applying.</p>
+<div class="scroll"><table class="jobs"><thead><tr><th>Posisi</th><th>Perusahaan</th><th>Lokasi</th><th>Visa</th><th class="num">Tanggal</th></tr></thead><tbody id="jl"></tbody></table></div>
+<p class="note">Label "Visa" dibaca dari teks iklan: <b>sebut sponsor</b> artinya iklan membahas visa atau sponsor; <b>tanyakan</b> artinya iklan tidak menyebut apa-apa, jadi tanyakan ke perusahaan; <b>tidak</b> artinya iklan bilang tidak memberi sponsor. Di Timur Tengah, perusahaan biasanya mengurus visa kerja, jadi lowongan di sana ditandai sponsor kecuali iklan berkata lain. Untuk Selandia Baru, selalu cek nama perusahaan di daftar accredited employer sebelum melamar.</p>
 </div></section>
 </div>
+
 <div class="pane" id="pane-guide" hidden>
 <section class="band"><div class="wrap">
-<h2>New Zealand is the best first move: apply as Chef de Partie, no English test needed</h2>
-<p class="lede">Routes abroad for an Indonesian dimsum chef with 5 years of experience, age 32, beginner English, no Japanese, and a budget of about IDR 40 juta. Visa rules and fees were checked on 7 December 2026. Amounts in rupiah use rough exchange rates, so treat them as estimates.</p>
+<h2>Langkah pertama terbaik: Selandia Baru sebagai Chef de Partie, tanpa tes bahasa Inggris</h2>
+<p class="lede">Untuk chef dimsum Indonesia lulusan SMK, umur 32, pengalaman 8 tahun (Cook Helper 2 tahun, Second Dimsum 2 tahun, First Dimsum 4 tahun), bahasa Inggris pemula, belum bisa bahasa Jepang, budget sekitar Rp 40 juta. Aturan visa dan biaya dicek 7 Desember 2026. Angka rupiah memakai kurs kasar, jadi anggap sebagai perkiraan.</p>
 <div class="kpis">
-<div class="kpi"><b>≈ IDR 32 jt</b><span>New Zealand: visa, documents, flight and two weeks of living costs</span></div>
-<div class="kpi"><b>NZ$1,540</b><span>New Zealand work visa fee (NZ$480 fee + NZ$1,060 levy)</span></div>
-<div class="kpi"><b>IELTS 5.0</b><span>Needed in every band for Australia. New Zealand Chef de Partie and Sous Chef need none.</span></div>
-<div class="kpi"><b>Closed</b><span>Japan for now: food service quota is full and the chef visa needs 10 years</span></div>
+<div class="kpi"><b>≈ Rp 32 jt</b><span>Selandia Baru: visa, dokumen, tiket dan biaya hidup 2 minggu pertama</span></div>
+<div class="kpi"><b>NZ$1.540</b><span>Biaya visa kerja Selandia Baru (NZ$480 + levy NZ$1.060)</span></div>
+<div class="kpi"><b>4 tahun</b><span>sebagai First Dimsum = setara Chef de Partie (kepala satu section dapur)</span></div>
+<div class="kpi"><b>Jepang?</b><span>Visa "Skilled Labor" butuh 10 tahun; 8 tahun kerja + masa SMK tata boga mungkin cukup. Perlu dicek.</span></div>
 </div>
 </div></section>
 <section class="band boardwrap" id="board"><div class="wrap">
-<h2>Routes board</h2>
-<div class="scroll"><table class="board stack"><thead><tr><th>Country</th><th>Route</th><th>Status for this chef</th><th>English</th><th class="num">Visa fee</th><th class="num">Est. total to go</th><th>Who does paperwork</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="note">"Est. total" is what the chef pays to get there: visa, documents, flight and a small cash buffer. It assumes the employer pays the employer-side fees, as the law requires in each country.</p>
+<h2>Papan jalur</h2>
+<div class="scroll"><table class="board stack"><thead><tr><th>Negara</th><th>Jalur</th><th>Status untuk chef ini</th><th>Bahasa</th><th class="num">Biaya visa</th><th class="num">Perkiraan total</th><th>Siapa yang urus</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">"Perkiraan total" adalah biaya yang dibayar chef sampai tiba: visa, dokumen, tiket dan uang pegangan. Diasumsikan perusahaan membayar biaya bagian perusahaan, sesuai aturan di tiap negara.</p>
 </div></section>
 <section class="band" id="budget"><div class="wrap">
-<h2>What each route costs against the IDR 40 juta budget</h2>
-<p class="lede">Australia only fits the budget if the employer also pays the visa fee. Many sponsors do, so ask.</p>
+<h2>Biaya tiap jalur dibanding budget Rp 40 juta</h2>
+<p class="lede">Australia hanya masuk budget kalau perusahaan juga membayar biaya visa. Banyak sponsor mau, jadi tanyakan.</p>
 <div class="bars" id="bars"></div>
 </div></section>
 <section class="band" id="countries"><div class="wrap">
-<h2>Country details</h2>
+<h2>Detail per negara</h2>
 <div class="cards" id="cards"></div>
-<div class="warn"><b>Never pay an employer or agent for a job offer or sponsorship.</b> In New Zealand and Australia it is illegal for an employer to charge a worker for sponsorship, and the UAE bans recruitment fees for workers. Real visa fees are paid to the government. Before leaving, register with Indonesia's migrant worker ministry (KP2MI, formerly BP2MI) so you are protected if something goes wrong.</div>
+<div class="warn"><b>Jangan pernah membayar perusahaan atau agen untuk tawaran kerja atau sponsor.</b> Di Selandia Baru dan Australia, perusahaan dilarang menarik bayaran dari pekerja untuk sponsor, dan UEA melarang biaya rekrutmen untuk pekerja. Biaya visa yang asli dibayar ke pemerintah. Sebelum berangkat, daftar ke Kementerian P2MI (dulu BP2MI) agar terlindungi kalau ada masalah.</div>
 </div></section>
 <footer class="band"><div class="wrap">
-<h3>Sources</h3>
+<h3>Sumber</h3>
 <ul>
-<li><a target="_blank" rel="noopener" href="https://www.immigration.govt.nz/assets/inz/documents/forms-and-guides/Fees-Guide-INZ-1028.pdf">Immigration New Zealand fees guide (AEWV NZ$480 + NZ$1,060 levy, Indonesia band)</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.immigration.govt.nz/about-us/news-centre/english-language-requirements-extended-to-aewv-skill-level-3-roles/">INZ: English required for skill level 3 roles from 1 June 2026</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.immigration.govt.nz/work/requirements-for-work-visas/green-list-occupations-qualifications-and-skills/national-occupation-list-occupations-used-for-an-aewv/">INZ National Occupation List: Chef de Partie and Sous Chef at level 2, Other Chef at level 3</a></li>
-<li><a target="_blank" rel="noopener" href="https://ielts.co.nz/about/news-and-articles/article-do-you-need-ielts-for-aewv-application">IELTS NZ: AEWV minimum 4.0 overall where English applies</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.mondaq.com/australia/work-visas/1813718/whats-changing-from-1-july-2026-higher-salary-thresholds-visa-charges-and-government-fees">Australia 482 fee AUD 4,015 and salary floor AUD 79,423 from 1 July 2026</a></li>
-<li><a target="_blank" rel="noopener" href="https://visaenvoy.com/skills-in-demand-visa/482-sid-english-requirements/">Australia 482 English: IELTS 5.0 in each band</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.visaverge.com/news/japan-eats-up-5-year-specified-skilled-worker-visa-quota-fast-in-food-service/">Japan food service SSW applications stopped after 13 April 2026</a></li>
-<li><a target="_blank" rel="noopener" href="https://treeglobalpartners.com/en/articles/skilled-labor-visa-guide/">Japan Skilled Labor visa: 10 years for foreign cuisine cooks</a></li>
-<li><a target="_blank" rel="noopener" href="https://uwv.nl/en/employers/forms/arranging-work-and-residence-permits-for-chefs-specialising-in-asian-food">UWV: hiring Asian chefs in the Netherlands (rules since 1 July 2024)</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.immigration.govt.nz/assets/inz/documents/forms-and-guides/Fees-Guide-INZ-1028.pdf">Panduan biaya Immigration New Zealand (AEWV NZ$480 + levy NZ$1.060)</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.immigration.govt.nz/about-us/news-centre/english-language-requirements-extended-to-aewv-skill-level-3-roles/">INZ: syarat bahasa Inggris untuk posisi skill level 3 sejak 1 Juni 2026</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.immigration.govt.nz/work/requirements-for-work-visas/green-list-occupations-qualifications-and-skills/national-occupation-list-occupations-used-for-an-aewv/">INZ National Occupation List: Chef de Partie dan Sous Chef level 2, Chef biasa level 3</a></li>
+<li><a target="_blank" rel="noopener" href="https://ielts.co.nz/about/news-and-articles/article-do-you-need-ielts-for-aewv-application">IELTS NZ: minimal 4.0 kalau syarat bahasa berlaku</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.mondaq.com/australia/work-visas/1813718/whats-changing-from-1-july-2026-higher-salary-thresholds-visa-charges-and-government-fees">Australia 482: biaya AU$4.015 dan gaji minimal AU$79.423 sejak 1 Juli 2026</a></li>
+<li><a target="_blank" rel="noopener" href="https://visaenvoy.com/skills-in-demand-visa/482-sid-english-requirements/">Australia 482: IELTS 5.0 di setiap bagian</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.visaverge.com/news/japan-eats-up-5-year-specified-skilled-worker-visa-quota-fast-in-food-service/">Jepang: SSW bidang restoran berhenti menerima aplikasi baru sejak 13 April 2026</a></li>
+<li><a target="_blank" rel="noopener" href="https://treeglobalpartners.com/en/articles/skilled-labor-visa-guide/">Jepang: visa Skilled Labor untuk koki masakan asing butuh 10 tahun (masa sekolah masak bisa dihitung)</a></li>
+<li><a target="_blank" rel="noopener" href="https://uwv.nl/en/employers/forms/arranging-work-and-residence-permits-for-chefs-specialising-in-asian-food">UWV: aturan merekrut chef Asia di Belanda (sejak 1 Juli 2024)</a></li>
 </ul>
-<p>Exchange rates used: NZ$1 ≈ IDR 9,700, AU$1 ≈ IDR 10,800, €1 ≈ IDR 19,000. Gulf figures are less researched than the four priority countries.</p>
+<p>Kurs yang dipakai: NZ$1 ≈ Rp 9.700, AU$1 ≈ Rp 10.800, €1 ≈ Rp 19.000, ¥1 ≈ Rp 107. Data Timur Tengah kurang mendalam dibanding empat negara prioritas.</p>
 </div></footer>
 </div>
+
+<div class="pane" id="pane-tips" hidden>
+<section class="band"><div class="wrap">
+<h2>Pengalaman dimsum tetap laku untuk posisi chef umum</h2>
+<p class="lede">Kebanyakan iklan menulis "Chef" atau "Chef de Partie", bukan "dimsum". Itu bukan masalah: yang dicari adalah orang yang bisa memegang satu section, kerja cepat, rapi dan aman. Pengalaman 4 tahun sebagai First Dimsum membuktikan semua itu. Kuncinya cara menuliskannya dan menambal sedikit keahlian umum.</p>
+<div class="cards">
+<article class="card"><h3>1. Tulis jabatan dengan istilah internasional</h3>
+<table class="cost">
+<tr><td>First Dimsum (4 thn)</td><td class="to">Chef de Partie – Dim Sum Section</td></tr>
+<tr><td>Second Dimsum (2 thn)</td><td class="to">Demi Chef de Partie – Dim Sum</td></tr>
+<tr><td>Cook Helper (2 thn)</td><td class="to">Commis Chef</td></tr>
+<tr><td>Lulusan SMK</td><td class="to">Vocational Diploma in Culinary Arts (tulis jurusannya)</td></tr>
+</table>
+<p>Judul CV: <b>"Chef de Partie – Chinese Kitchen &amp; Dim Sum, 8 years"</b>. Tulis tugas nyata: memimpin section, jumlah porsi per hari, jumlah anak buah, menu yang dibuat, stok dan order bahan, kebersihan.</p></article>
+<article class="card"><h3>2. Tambal keahlian umum yang sering diminta</h3>
+<ol>
+<li><b>Sertifikat keamanan pangan</b>: HACCP atau food safety online (murah, beberapa hari). Hampir semua dapur luar negeri menanyakannya.</li>
+<li><b>Sertifikasi BNSP</b> (LSP Pariwisata) level Chef de Partie, sebagai bukti resmi kompetensi.</li>
+<li><b>Wok dan masakan Chinese umum</b>: kalau sempat, belajar station wok atau roast (siu mei) supaya bisa melamar "Chinese Chef", bukan hanya dimsum.</li>
+<li><b>Dasar dapur barat</b>: potongan sayur standar, saus dasar, sistem FIFO dan label. Banyak video gratis di YouTube.</li>
+</ol></article>
+<article class="card"><h3>3. Tunjukkan, jangan hanya cerita</h3>
+<ol>
+<li>Foto dan video pendek (30–60 detik) membuat har gow, siu mai, bao dan lainnya. Taruh link di CV.</li>
+<li>Surat keterangan kerja dari setiap restoran, lengkap dengan tanggal, jabatan dan tugas. Ini juga syarat visa.</li>
+<li>Siapkan jawaban wawancara singkat dalam bahasa Inggris: perkenalan, pengalaman, kenapa ingin pindah. Hafalkan 10 kalimat.</li>
+</ol></article>
+<article class="card"><h3>4. Pilih lowongan yang paling cocok</h3>
+<ol>
+<li>Prioritas: restoran Chinese, yum cha, dumpling, Asian fusion, dan restoran Chinese di hotel (banyak di Timur Tengah).</li>
+<li>Di Selandia Baru, lamar judul <b>Chef de Partie</b> atau <b>Sous Chef</b>: tanpa tes bahasa Inggris. "Chef" biasa butuh IELTS 4.0.</li>
+<li>Restoran umum tetap boleh dilamar: tulis di surat lamaran bahwa Anda memimpin section dan cepat belajar menu baru.</li>
+<li>Pakai filter "Hanya dapur Chinese / Asia" di tab lowongan untuk mulai dari yang paling cocok.</li>
+</ol></article>
+</div>
+</div></section>
+</div>
+
 <div class="pane" id="pane-sites" hidden>
 <section class="band" id="jobs"><div class="wrap">
-<h2>Search jobs now</h2>
-<p class="lede">These open live searches on each job site. Use them to look beyond the daily list. Search words that work: "dim sum chef", "dumpling chef", "Chinese chef", "yum cha", "Cantonese chef", plus "visa sponsorship".</p>
+<h2>Cari langsung di situs lowongan</h2>
+<p class="lede">Tautan ini membuka pencarian langsung di tiap situs, untuk melihat di luar daftar harian. Kata kunci yang berguna: "dim sum chef", "dumpling chef", "Chinese chef", "yum cha", "Cantonese chef", "chef de partie", ditambah "visa sponsorship".</p>
 <div id="jobs-list"></div>
 </div></section>
 </div>
 
-
 <script>
 {
 const R=[
-{c:"New Zealand",r:"Accredited Employer Work Visa (AEWV) as Chef de Partie or Sous Chef",s:["go","Best fit"],e:"None for Chef de Partie / Sous Chef. IELTS 4.0 if the job is listed as plain \"Chef\"",fee:"NZ$1,540",tot:32,who:"Employer gets accreditation and a job check, then the chef applies online"},
-{c:"Netherlands",r:"Work permit for Asian restaurant chefs (TWV + residence permit)",s:["maybe","Possible, few jobs"],e:"No test",fee:"Employer pays",tot:22,who:"Employer does almost everything and must arrange housing"},
-{c:"Australia",r:"Skills in Demand visa (482), Core Skills stream",s:["hard","After English study"],e:"IELTS 5.0 in each band",fee:"AU$4,015",tot:65,who:"Employer nominates, chef applies; skills assessment (TRA) may be needed"},
-{c:"Gulf (UAE, Qatar, Saudi)",r:"Hotel or restaurant employment visa",s:["maybe","Stepping stone"],e:"Basic is fine",fee:"Employer pays",tot:4,who:"Employer arranges visa and usually the flight"},
-{c:"Japan",r:"Specified Skilled Worker (food service) or Skilled Labor (chef)",s:["stop","Closed for now"],e:"JLPT N4 Japanese for SSW",fee:"–",tot:null,who:"Quota full since April 2026; chef visa needs 10 years"}
+{c:"Selandia Baru",r:"Accredited Employer Work Visa (AEWV) sebagai Chef de Partie atau Sous Chef",s:["go","Paling cocok"],e:"Tidak perlu untuk Chef de Partie / Sous Chef. IELTS 4.0 kalau judulnya hanya \"Chef\"",fee:"NZ$1.540",tot:32,who:"Perusahaan urus akreditasi dan job check, lalu chef apply online"},
+{c:"Jepang",r:"Visa Skilled Labor (koki masakan asing)",s:["maybe","Mungkin, perlu cek"],e:"Tidak wajib, tapi bahasa Jepang dasar sangat membantu",fee:"≈ Rp 0,5 jt",tot:18,who:"Perusahaan mengajukan COE ke imigrasi Jepang; butuh bukti 10 tahun (kerja + sekolah masak)"},
+{c:"Belanda",r:"Izin kerja chef restoran Asia (TWV + izin tinggal)",s:["maybe","Mungkin, lowongan sedikit"],e:"Tidak ada tes",fee:"Dibayar perusahaan",tot:22,who:"Perusahaan urus hampir semuanya dan wajib menyediakan tempat tinggal"},
+{c:"Australia",r:"Skills in Demand visa (482), Core Skills",s:["hard","Setelah belajar bahasa Inggris"],e:"IELTS 5.0 di setiap bagian",fee:"AU$4.015",tot:65,who:"Perusahaan nominasi, chef apply; mungkin perlu skills assessment TRA"},
+{c:"Timur Tengah (UEA, Qatar, Saudi)",r:"Visa kerja hotel atau restoran",s:["maybe","Batu loncatan"],e:"Dasar sudah cukup",fee:"Dibayar perusahaan",tot:4,who:"Perusahaan urus visa dan biasanya tiket"}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
-document.getElementById("rows").innerHTML=R.map(x=>`<tr><td class="c">${esc(x.c)}</td><td>${esc(x.r)}</td><td><span class="st ${x.s[0]}">${esc(x.s[1])}</span></td><td>${esc(x.e)}</td><td class="num">${esc(x.fee)}</td><td class="num">${x.tot==null?"–":"≈ IDR "+x.tot+" jt"}</td><td>${esc(x.who)}</td></tr>`).join("");
+document.getElementById("rows").innerHTML=R.map(x=>`<tr><td class="c">${esc(x.c)}</td><td>${esc(x.r)}</td><td><span class="st ${x.s[0]}">${esc(x.s[1])}</span></td><td>${esc(x.e)}</td><td class="num">${esc(x.fee)}</td><td class="num">${x.tot==null?"–":"≈ Rp "+x.tot+" jt"}</td><td>${esc(x.who)}</td></tr>`).join("");
 const max=70,col={go:"var(--ok)",maybe:"var(--warn)",hard:"var(--red)"};
-document.getElementById("bars").innerHTML=R.filter(x=>x.tot!=null).map((x,i)=>`<div class="bar"><span>${esc(x.c.split(" (")[0])}</span><div class="track"><div class="fill" style="width:${x.tot/max*100}%;background:${col[x.s[0]]}"></div>${i==0?`<div class="budget" style="left:${40/max*100}%"><i>Budget 40 jt</i></div>`:`<div class="budget" style="left:${40/max*100}%"></div>`}</div><span class="num">IDR ${x.tot} jt</span></div>`).join("");
+document.getElementById("bars").innerHTML=R.filter(x=>x.tot!=null).map((x,i)=>`<div class="bar"><span>${esc(x.c.split(" (")[0])}</span><div class="track"><div class="fill" style="width:${x.tot/max*100}%;background:${col[x.s[0]]}"></div>${i==0?`<div class="budget" style="left:${40/max*100}%"><i>Budget 40 jt</i></div>`:`<div class="budget" style="left:${40/max*100}%"></div>`}</div><span class="num">Rp ${x.tot} jt</span></div>`).join("");
 
 const C=[
-{h:"New Zealand: start here",p:"Restaurants that hire foreign workers must be accredited by Immigration New Zealand. A dimsum chef with 5 years can honestly fit Chef de Partie (runs one section, such as the dimsum section). Those roles are skill level 2, so no English test is needed. Jobs titled only \"Chef\" are level 3 and need IELTS 4.0.",
-steps:["Collect proof of 5 years: work letters from each restaurant with dates and role, payslips, any BNSP certificate.","Make a simple English CV with photos of the dimsum you make.","Apply to jobs that say \"accredited employer\" or \"visa sponsorship\", aiming at Chef de Partie or Sous Chef titles.","Check the employer on the accredited employer list on immigration.govt.nz before you accept.","Employer gets a job check approved, then you apply for the AEWV online and do a medical and police certificate (SKCK)."],
-cost:[["Visa fee + levy","NZ$1,540 ≈ IDR 15.0 jt"],["Medical, chest x-ray, SKCK, translations","≈ IDR 2.5 jt"],["Flight Jakarta to Auckland, one way","≈ IDR 7 jt"],["First 2 weeks living costs","≈ IDR 7.5 jt"],["Total","≈ IDR 32 jt"]]},
-{h:"Netherlands: possible but slow",p:"The special scheme for Asian cooks ended. Now an Asian restaurant can still hire a non-EU chef, but it must first search in Europe for 3 months, advertise for at least 5 weeks through UWV's Asian restaurant support centre, and arrange clean housing. No language test. Few restaurants go through this, so jobs are rare, but costs for the chef are low.",
-steps:["Search Dutch sites for \"dim sum kok\" or \"Chinese kok\" and contact Chinese and Cantonese restaurants directly.","Ask whether they will apply for a work permit (TWV) through UWV's Asian catering desk.","The employer applies to IND; you collect the entry visa (MVV) at the Dutch embassy in Jakarta."],
-cost:[["Permit fees","Employer pays"],["Legalised documents and translations","≈ IDR 2.5 jt"],["Flight Jakarta to Amsterdam","≈ IDR 10 jt"],["First 2 weeks living costs","≈ IDR 9.5 jt"],["Total","≈ IDR 22 jt"]]},
-{h:"Australia: after English study",p:"Chef is on the Core Skills list and many restaurants sponsor. The barrier is English: IELTS 5.0 in every band, which takes a beginner several months of study. The visa fee is high, so ask the employer to pay it. The employer must pay at least AU$79,423 a year.",
-steps:["Start English lessons now and book IELTS General when ready (≈ IDR 3.5 jt per test).","Get your experience letters ready; a TRA skills assessment for chefs may be required.","Apply to jobs that mention 482 sponsorship and ask who pays the visa fee."],
-cost:[["English course and IELTS test","≈ IDR 7 jt"],["Visa fee","AU$4,015 ≈ IDR 43.4 jt"],["Medical and documents","≈ IDR 2.5 jt"],["Flight and first 2 weeks","≈ IDR 12 jt"],["Total (≈ IDR 22 jt if employer pays the visa)","≈ IDR 65 jt"]]},
-{h:"Gulf hotels: get abroad first",p:"Big hotels in Dubai, Abu Dhabi, Doha and Riyadh run Chinese restaurants and often hire Indonesian dimsum chefs. The employer pays the visa and usually the flight and housing, and basic English is enough. Pay is lower than New Zealand, but it builds international hotel experience and savings for the next step.",
-steps:["Look for \"dim sum chef\" or \"Chinese commis / CDP\" at hotel career sites and Gulf job boards.","Only use agencies licensed by KP2MI, and never pay a placement fee."],
-cost:[["Visa, flight, housing","Employer pays"],["Medical, documents","≈ IDR 2 to 5 jt"],["Total","≈ IDR 4 jt"]]},
-{h:"Japan: closed for now",p:"Japan stopped taking new Specified Skilled Worker applications for food service in April 2026 because the 50,000 quota was full. The other route, the Skilled Labor visa for foreign cuisine cooks, needs 10 years of proven experience, so it opens for this chef around 2031. Both routes also need Japanese for daily life. Worth watching for a reopening.",
-steps:["If Japan matters, start free Japanese lessons (JF Minato or Irodori) toward JLPT N4.","Keep every employment letter; they count toward the 10 years."],
-cost:[]}
+{h:"Selandia Baru: mulai dari sini",p:"Restoran yang merekrut pekerja asing harus terakreditasi oleh Immigration New Zealand. Dengan 4 tahun sebagai First Dimsum (memimpin section dimsum), chef ini cocok untuk Chef de Partie, bahkan Sous Chef di restoran Chinese. Posisi itu skill level 2, jadi tidak perlu tes bahasa Inggris. Lowongan berjudul \"Chef\" saja masuk level 3 dan butuh IELTS 4.0.",
+steps:["Kumpulkan bukti 8 tahun: surat keterangan kerja dari tiap restoran (tanggal, jabatan, tugas), slip gaji, ijazah SMK, sertifikat BNSP kalau ada.","Buat CV bahasa Inggris sederhana dengan foto dimsum buatan sendiri (lihat tab Tips).","Lamar lowongan yang menyebut \"accredited employer\" atau \"visa sponsorship\", dengan judul Chef de Partie atau Sous Chef.","Cek nama perusahaan di daftar accredited employer di immigration.govt.nz sebelum menerima tawaran.","Perusahaan dapat job check, lalu Anda apply AEWV online, medical check-up dan SKCK."],
+cost:[["Biaya visa + levy","NZ$1.540 ≈ Rp 15,0 jt"],["Medical, rontgen, SKCK, terjemahan","≈ Rp 2,5 jt"],["Tiket Jakarta–Auckland sekali jalan","≈ Rp 7 jt"],["Biaya hidup 2 minggu pertama","≈ Rp 7,5 jt"],["Total","≈ Rp 32 jt"]]},
+{h:"Jepang: mungkin terbuka lewat visa Skilled Labor",p:"Visa SSW bidang restoran sedang ditutup (kuota penuh sejak April 2026). Tapi visa Skilled Labor (技能) untuk koki masakan asing, termasuk masakan Chinese, butuh 10 tahun pengalaman, dan masa belajar masak di sekolah boleh ikut dihitung. 8 tahun kerja ditambah 3 tahun SMK tata boga bisa mencapai 10 tahun, asalkan bisa dibuktikan dan imigrasi Jepang menerimanya. Banyak restoran Chinese di Jepang merekrut koki dengan visa ini. Bahasa Jepang tidak wajib secara aturan.",
+steps:["Pastikan jurusan SMK adalah tata boga / kuliner, dan semua pengalaman kerja di dapur Chinese.","Minta surat keterangan kerja yang menyebut jenis masakan (Chinese / dimsum) dan tanggal lengkap.","Cari restoran Chinese di Jepang yang merekrut koki \"技能ビザ\" (lihat tab Situs lain).","Gaji harus setara orang Jepang; perusahaan mengajukan COE, lalu Anda ambil visa di Kedutaan Jepang."],
+cost:[["Biaya visa","≈ Rp 0,5 jt"],["Legalisir dan terjemahan dokumen","≈ Rp 2,5 jt"],["Tiket Jakarta–Tokyo","≈ Rp 5 jt"],["Biaya hidup awal (¥100.000)","≈ Rp 10,7 jt"],["Total","≈ Rp 18 jt"]]},
+{h:"Belanda: mungkin, tapi lambat",p:"Skema khusus koki Asia sudah berakhir. Restoran Asia tetap boleh merekrut chef dari luar Eropa, tapi harus mencari di Eropa dulu selama 3 bulan, memasang iklan minimal 5 minggu lewat pusat layanan restoran Asia milik UWV, dan menyediakan tempat tinggal yang layak. Tidak ada tes bahasa. Keahlian dimsum justru yang dicari di jalur ini. Lowongannya sedikit, tapi biaya untuk chef rendah.",
+steps:["Cari \"dim sum kok\" atau \"Chinese kok\" di situs Belanda dan hubungi langsung restoran Chinese dan Kanton.","Tanyakan apakah mereka mau mengajukan izin kerja (TWV) lewat UWV.","Perusahaan mengajukan ke IND; Anda ambil visa masuk (MVV) di Kedutaan Belanda di Jakarta."],
+cost:[["Biaya izin","Dibayar perusahaan"],["Legalisir dan terjemahan dokumen","≈ Rp 2,5 jt"],["Tiket Jakarta–Amsterdam","≈ Rp 10 jt"],["Biaya hidup 2 minggu pertama","≈ Rp 9,5 jt"],["Total","≈ Rp 22 jt"]]},
+{h:"Australia: setelah belajar bahasa Inggris",p:"Chef ada di daftar Core Skills dan banyak restoran memberi sponsor. Hambatannya bahasa Inggris: IELTS 5.0 di setiap bagian, butuh beberapa bulan belajar untuk pemula. Biaya visa mahal, jadi minta perusahaan yang membayar. Gaji minimal dari perusahaan AU$79.423 per tahun.",
+steps:["Mulai kursus bahasa Inggris sekarang dan ambil IELTS General kalau sudah siap (≈ Rp 3,5 jt per tes).","Siapkan surat pengalaman kerja; skills assessment TRA untuk chef mungkin diperlukan.","Lamar lowongan yang menyebut sponsor 482 dan tanyakan siapa yang membayar biaya visa."],
+cost:[["Kursus bahasa Inggris dan tes IELTS","≈ Rp 7 jt"],["Biaya visa","AU$4.015 ≈ Rp 43,4 jt"],["Medical dan dokumen","≈ Rp 2,5 jt"],["Tiket dan 2 minggu pertama","≈ Rp 12 jt"],["Total (≈ Rp 22 jt kalau visa dibayar perusahaan)","≈ Rp 65 jt"]]},
+{h:"Hotel Timur Tengah: berangkat dulu",p:"Hotel besar di Dubai, Abu Dhabi, Doha dan Riyadh punya restoran Chinese dan sering merekrut chef dimsum Indonesia. Perusahaan membayar visa dan biasanya tiket serta tempat tinggal, dan bahasa Inggris dasar sudah cukup. Gaji lebih rendah dari Selandia Baru, tapi menambah pengalaman hotel internasional dan tabungan untuk langkah berikutnya.",
+steps:["Cari \"dim sum chef\" atau \"Chinese CDP\" di situs karier hotel dan situs lowongan Timur Tengah.","Hanya pakai agen resmi yang terdaftar di Kementerian P2MI, dan jangan pernah membayar biaya penempatan."],
+cost:[["Visa, tiket, tempat tinggal","Dibayar perusahaan"],["Medical, dokumen","≈ Rp 2–5 jt"],["Total","≈ Rp 4 jt"]]}
 ];
 document.getElementById("cards").innerHTML=C.map(x=>`<article class="card"><h3>${esc(x.h)}</h3><p>${esc(x.p)}</p><ol>${x.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>${x.cost.length?`<table class="cost">${x.cost.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${esc(r[1])}</td></tr>`).join("")}</table>`:""}</article>`).join("");
 
 const J=[
-["New Zealand",[["Seek NZ: dim sum chef","https://www.seek.co.nz/dim-sum-chef-jobs"],["Seek NZ: Chinese chef","https://www.seek.co.nz/chinese-chef-jobs"],["NZ Visa Jobs: chef","https://nzvisajobs.co.nz/"],["Glassdoor NZ: chef sponsorship","https://www.glassdoor.co.nz/Job/chef-sponsorship-New-Zealand-SRCH_KO0,16_IL.17,28_IN186.htm"],["Check accredited employers","https://immigration.govt.nz/work/requirements-for-work-visas/approved-employers/accredited-employer-list"]]],
-["Australia",[["Seek AU: 482 chef jobs","https://au.seek.com/482-visa-sponsorship-chef-jobs"],["Seek AU: dim sum chef","https://au.seek.com/dim-sum-chef-jobs"],["Jora: chef 482 sponsorship","https://au.jora.com/Chef-482-Visa-Sponsorship-jobs-in-Australia"]]],
-["Netherlands",[["Indeed NL: Chinese kok","https://nl.indeed.com/q-chinese-kok-vacatures.html"],["Indeed NL: dim sum","https://nl.indeed.com/q-dim-sum-vacatures.html"],["Kokswereld: restaurant jobs","https://www.kokswereld.nl/bedrijfstype/restaurant-vacatures/"]]],
-["Gulf",[["Bayt: dim sum chef","https://www.bayt.com/en/international/jobs/dim-sum-chef-jobs/"],["GulfTalent: chef","https://www.gulftalent.com/jobs/chef"]]]
+["Selandia Baru",[["Seek NZ: dim sum chef","https://www.seek.co.nz/dim-sum-chef-jobs"],["Seek NZ: Chinese chef","https://www.seek.co.nz/chinese-chef-jobs"],["Seek NZ: chef de partie","https://www.seek.co.nz/chef-de-partie-jobs"],["NZ Visa Jobs: chef","https://nzvisajobs.co.nz/"],["Cek accredited employer","https://immigration.govt.nz/work/requirements-for-work-visas/approved-employers/accredited-employer-list"]]],
+["Australia",[["Seek AU: chef sponsor 482","https://au.seek.com/482-visa-sponsorship-chef-jobs"],["Seek AU: dim sum chef","https://au.seek.com/dim-sum-chef-jobs"],["Jora: chef sponsor 482","https://au.jora.com/Chef-482-Visa-Sponsorship-jobs-in-Australia"]]],
+["Jepang",[["Indeed Jepang: 点心 (dimsum)","https://jp.indeed.com/q-%E7%82%B9%E5%BF%83-%E8%AA%BF%E7%90%86-%E6%B1%82%E4%BA%BA.html"],["Indeed Jepang: 中華 調理師 (koki Chinese)","https://jp.indeed.com/q-%E4%B8%AD%E8%8F%AF-%E8%AA%BF%E7%90%86%E5%B8%AB-%E6%B1%82%E4%BA%BA.html"],["Indeed Jepang: 技能ビザ 調理 (visa koki)","https://jp.indeed.com/q-%E6%8A%80%E8%83%BD%E3%83%93%E3%82%B6-%E8%AA%BF%E7%90%86-%E6%B1%82%E4%BA%BA.html"]]],
+["Belanda",[["Indeed NL: Chinese kok","https://nl.indeed.com/q-chinese-kok-vacatures.html"],["Indeed NL: dim sum","https://nl.indeed.com/q-dim-sum-vacatures.html"],["Kokswereld: lowongan restoran","https://www.kokswereld.nl/bedrijfstype/restaurant-vacatures/"]]],
+["Timur Tengah",[["Bayt: dim sum chef","https://www.bayt.com/en/international/jobs/dim-sum-chef-jobs/"],["GulfTalent: chef","https://www.gulftalent.com/jobs/chef"]]]
 ];
 const $=id=>document.getElementById(id);let JOBS=[],UPD="";
-const TABS=["jobs","guide","sites"];
+const TABS=["jobs","guide","tips","sites"];
 const show=t=>{if(!TABS.includes(t))t="jobs";TABS.forEach(x=>{$("pane-"+x).hidden=x!==t});document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.p===t));};
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{show(b.dataset.p);history.replaceState(null,"",b.dataset.p==="jobs"?location.pathname:"#"+b.dataset.p);window.scrollTo(0,0)}));
 show(location.hash.slice(1));addEventListener("hashchange",()=>show(location.hash.slice(1)));
 const today=(()=>{const d=new Date();return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")})();
-const VT={yes:"mentions sponsor",unknown:"ask",no:"no"};
+const VT={yes:"sebut sponsor",unknown:"tanyakan",no:"tidak"};
+const BLN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const tgl=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||"");return m?`${+m[3]} ${BLN[+m[2]-1]} ${m[1]}`:(d||"")};
 const render=()=>{const c=$("fc").value,q=$("fq").value.toLowerCase();
 const L=JOBS.filter(j=>(!c||j.country===c)&&(!$("fs").checked||j.sponsor==="yes")&&(!$("fd").checked||j.dimsum||j.asian)&&(!$("fn").checked||j.first_seen===today)&&(!q||(j.title+" "+j.company+" "+j.location).toLowerCase().includes(q)));
-$("jl").innerHTML=L.length?L.map(j=>`<tr><td><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${j.first_seen===today?'<span class="tag new">new</span>':""}<span class="sn">${esc((j.snippet||"").slice(0,180))}</span></td><td>${esc(j.company)}</td><td>${esc(j.location)}, ${esc(j.country)}</td><td><span class="tag ${esc(j.sponsor)}">${esc(VT[j.sponsor]||"ask")}</span></td><td class="num">${esc(j.posted)}</td></tr>`).join(""):`<tr><td colspan="5">${JOBS.length?"No jobs match these filters.":"No jobs collected yet. The first run fills this list."}</td></tr>`;
-$("upd").textContent=JOBS.length?`${L.length} of ${JOBS.length} jobs shown, best matches first. Updated ${UPD}.`:"No jobs collected yet.";};
+$("jl").innerHTML=L.length?L.map(j=>`<tr><td><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${j.first_seen===today?'<span class="tag new">baru</span>':""}<span class="sn">${esc((j.snippet||"").slice(0,180))}</span></td><td>${esc(j.company)}</td><td>${esc(j.location)}, ${esc(j.country)}</td><td><span class="tag ${esc(j.sponsor)}">${esc(VT[j.sponsor]||"tanyakan")}</span></td><td class="num">${esc(tgl(j.posted))}</td></tr>`).join(""):`<tr><td colspan="5">${JOBS.length?"Tidak ada lowongan yang cocok dengan filter ini.":"Belum ada lowongan. Daftar terisi setelah pengambilan pertama."}</td></tr>`;
+$("upd").textContent=JOBS.length?`${L.length} dari ${JOBS.length} lowongan, yang paling cocok di atas. Diperbarui ${UPD}.`:"Belum ada lowongan.";};
 ["fc","fs","fd","fn"].forEach(i=>$(i).addEventListener("change",render));$("fq").addEventListener("input",render);
 fetch("jobs.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{JOBS=d.jobs||[];UPD=d.updated||"";
-[...new Set(JOBS.map(j=>j.country))].forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;$("fc").appendChild(o)});render()}).catch(()=>{$("upd").textContent="Could not load the job list."});
+[...new Set(JOBS.map(j=>j.country))].forEach(c=>{const o=document.createElement("option");o.value=c;o.textContent=c;$("fc").appendChild(o)});render()}).catch(()=>{$("upd").textContent="Gagal memuat daftar lowongan."});
 document.getElementById("jobs-list").innerHTML=J.map(([c,l])=>`<h3 style="margin-top:18px">${esc(c)}</h3><div class="links">${l.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>`).join("");
 }
 </script>

@@ -25,8 +25,9 @@ KEEP_DAYS = 30
 
 # Searches per Adzuna country code. Each entry is a "what" phrase.
 SEARCHES = {
-    "nz": ["dim sum", "dimsum", "yum cha", "dumpling chef", "chinese chef", "cantonese chef", "asian chef"],
-    "au": ["dim sum", "dimsum", "yum cha", "dumpling chef", "chinese chef", "cantonese chef"],
+    "nz": ["dim sum", "dimsum", "yum cha", "dumpling chef", "chinese chef", "cantonese chef", "asian chef",
+           "chef de partie", "sous chef"],
+    "au": ["dim sum", "dimsum", "yum cha", "dumpling chef", "chinese chef", "cantonese chef", "chef de partie"],
     "nl": ["dim sum", "chinese kok", "aziatische kok", "wok kok", "chinese chef"],
     "gb": ["dim sum chef"],
     "sg": ["dim sum chef"],
@@ -36,23 +37,25 @@ SEARCHES = {
     "sa": ["dim sum chef", "chinese chef"],
     "hk": ["dim sum chef"],
     "my": ["dim sum chef"],
-    "jp": ["dim sum chef", "chinese chef"],
+    "jp": ["点心", "中華 調理師", "中華料理 コック", "技能ビザ 調理"],
 }
-COUNTRY = {"nz": "New Zealand", "au": "Australia", "nl": "Netherlands", "gb": "United Kingdom",
-           "sg": "Singapore", "ca": "Canada", "ae": "UAE", "qa": "Qatar", "sa": "Saudi Arabia",
-           "hk": "Hong Kong", "my": "Malaysia", "jp": "Japan"}
-PRIORITY = {"nz": 1, "au": 2, "nl": 3}
+COUNTRY = {"nz": "Selandia Baru", "au": "Australia", "nl": "Belanda", "gb": "Inggris",
+           "sg": "Singapura", "ca": "Kanada", "ae": "Uni Emirat Arab", "qa": "Qatar", "sa": "Arab Saudi",
+           "hk": "Hong Kong", "my": "Malaysia", "jp": "Jepang"}
+PRIORITY = {"nz": 1, "au": 2, "nl": 3, "jp": 3}
 
 # A job must look like a kitchen role to be kept.
-CHEF_WORDS = re.compile(r"\b(chef|cook|kok|keuken|dim ?sum|dumpling|yum cha|kitchen|commis|sous|de partie|wok)\b", re.I)
-DIMSUM_WORDS = re.compile(r"\b(dim ?sum|yum ?cha|dumpling|cantonese|har gow|siu mai|xiao long)\b", re.I)
+CHEF_WORDS = re.compile(r"(\b(chef|cook|kok|keuken|dim ?sum|dumpling|yum cha|kitchen|commis|sous|de partie|wok)\b|"
+                        r"調理|料理人|コック|シェフ|点心|厨師)", re.I)
+DIMSUM_WORDS = re.compile(r"(\b(dim ?sum|yum ?cha|dumpling|cantonese|har gow|siu mai|xiao long)\b|点心|飲茶|餃子|小籠包)", re.I)
 SPONSOR_WORDS = re.compile(
     r"(visa sponsor|sponsorship|sponsor visa|will sponsor|can sponsor|accredited employer|\baewv\b|\b482\b|\btss\b|"
-    r"skills in demand|work visa|work permit|werkvergunning|kennismigrant|\btwv\b|\bgvva\b|overseas applicants)", re.I)
+    r"skills in demand|work visa|work permit|werkvergunning|kennismigrant|\btwv\b|\bgvva\b|overseas applicants|"
+    r"ビザ|在留資格|技能|外国人)", re.I)
 NO_SPONSOR = re.compile(r"(no sponsorship|not sponsor|cannot sponsor|unable to sponsor|must have (full )?(working )?rights|"
                         r"citizens? (or|and) (permanent )?residents? only|nz residents only|pr only)", re.I)
-ASIAN_WORDS = re.compile(r"\b(chinese|asian|cantonese|dim ?sum|yum ?cha|dumpling|wok|szechuan|sichuan|hong kong|"
-                         r"oriental|pan.?asian|noodle|bao)\b", re.I)
+ASIAN_WORDS = re.compile(r"(\b(chinese|asian|cantonese|dim ?sum|yum ?cha|dumpling|wok|szechuan|sichuan|hong kong|"
+                         r"oriental|pan.?asian|noodle|bao)\b|中華|中国料理|広東|四川)", re.I)
 EXCLUDE = re.compile(r"\b(pastry|baker|bakery|ice cream|patissier|barista|nationality only|nationals only|"
                      r"saudi national|emirati only|uae national)\b", re.I)
 GULF = {"ae", "qa", "sa"}
@@ -105,7 +108,7 @@ def _cj_date(d):
 
 JOOBLE_LOCATION = {"nz": "New Zealand", "au": "Australia", "nl": "Nederland", "gb": "United Kingdom",
                    "sg": "Singapore", "ca": "Canada", "ae": "United Arab Emirates", "qa": "Qatar",
-                   "sa": "Saudi Arabia", "hk": "Hong Kong", "my": "Malaysia", "jp": "Japan"}
+                   "sa": "Saudi Arabia", "hk": "Hong Kong", "my": "Malaysia", "jp": "日本"}
 
 
 def secret(name):
@@ -203,14 +206,14 @@ def send_whatsapp(new_jobs, total):
         print("WhatsApp not configured; skipping message.")
         return
     top = sorted(new_jobs, key=score, reverse=True)[:8]
-    lines = [f"Dimsum chef jobs: {len(new_jobs)} new today ({total} on the list)."]
+    lines = [f"Lowongan chef: {len(new_jobs)} baru hari ini ({total} di daftar)."]
     for j in top:
-        tag = "SPONSOR" if j["sponsor"] == "yes" else ("no sponsor" if j["sponsor"] == "no" else "ask visa")
+        tag = "SPONSOR" if j["sponsor"] == "yes" else ("tanpa sponsor" if j["sponsor"] == "no" else "tanya visa")
         lines.append(f"- [{tag}] {j['title']} | {j['company']} | {j['country']}\n  {j['url']}")
     if not new_jobs:
-        lines = [f"Dimsum chef jobs: no new jobs today ({total} still on the list)."]
+        lines = [f"Lowongan chef: tidak ada yang baru hari ini ({total} masih di daftar)."]
     if os.environ.get("DASHBOARD_URL"):
-        lines.append(f"Dashboard: {os.environ['DASHBOARD_URL']}")
+        lines.append(f"Lihat semua: {os.environ['DASHBOARD_URL']}")
     text = "\n".join(lines)[:3500]
     url = "https://api.callmebot.com/whatsapp.php?" + urllib.parse.urlencode(
         {"phone": phone, "text": text, "apikey": key})
@@ -251,6 +254,7 @@ def main():
     cutoff = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).date().isoformat()
     jobs = [j for j in known.values() if j.get("first_seen", today) >= cutoff and not EXCLUDE.search(j["title"])]
     for j in jobs:
+        j["country"] = COUNTRY.get(j["cc"], j["country"])
         blob = f"{j['title']} {j.get('snippet', '')}"
         j["asian"] = bool(ASIAN_WORDS.search(blob))
         if j["cc"] in GULF and j["sponsor"] == "unknown":
@@ -259,7 +263,9 @@ def main():
         j["score"] = score(j)
     jobs.sort(key=lambda j: j.get("posted", ""), reverse=True)
     jobs.sort(key=lambda j: j["score"], reverse=True)
-    store = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "jobs": jobs}
+    wib = datetime.now(timezone(timedelta(hours=7)))
+    bln = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][wib.month - 1]
+    store = {"updated": f"{wib.day} {bln} {wib.year} {wib:%H.%M} WIB", "jobs": jobs}
     DATA.write_text(json.dumps(store, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(new)} new, {len(jobs)} total")
     send_whatsapp(new, len(jobs))
