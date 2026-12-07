@@ -1,0 +1,29 @@
+# Dimsum chef jobs abroad
+
+A free daily list of dimsum and Chinese chef jobs in New Zealand, Australia, the Netherlands and a few other countries. Jobs that mention visa sponsorship come first. The dashboard also covers visa routes and costs for an Indonesian chef.
+
+Every day at 06:00 Jakarta time, GitHub Actions:
+1. collects new jobs from the Adzuna job search API (`scripts/collect.py`),
+2. saves them to `docs/jobs.json`,
+3. publishes the dashboard in `docs/` to GitHub Pages,
+4. sends the new jobs to WhatsApp through CallMeBot (optional).
+
+## One-time setup
+
+1. **Pages:** Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+2. **Adzuna key:** sign up at https://developer.adzuna.com/signup (free). Then go to Settings → Secrets and variables → Actions → New repository secret and add:
+   - `ADZUNA_APP_ID`
+   - `ADZUNA_APP_KEY`
+3. **WhatsApp (optional, add later):**
+   - Get the current bot number from https://www.callmebot.com/blog/free-api-whatsapp-messages/ and save it in your phone contacts. (In December 2026 the page said the bot was full; check again later.)
+   - Send it this WhatsApp message: `I allow callmebot to send me messages`
+   - It replies with your API key. Add two more secrets:
+     - `CALLMEBOT_PHONE`: your number with country code, for example `+628123456789`
+     - `CALLMEBOT_APIKEY`: the key it sent you
+4. **First run:** Actions → Daily job collection → Run workflow.
+
+The dashboard will be at `https://<your-account>.github.io/job-search/`.
+
+## Changing what it searches
+
+Edit `SEARCHES` at the top of `scripts/collect.py`. Country codes are Adzuna's (`nz`, `au`, `nl`, `gb`, `sg`, `ca`, ...).

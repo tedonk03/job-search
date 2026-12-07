@@ -1,0 +1,162 @@
+"""Collect dimsum / Chinese chef jobs from Adzuna, keep a rolling list, and send new ones to WhatsApp.
+
+Environment variables (set as GitHub Actions secrets):
+  ADZUNA_APP_ID, ADZUNA_APP_KEY   required for collecting
+  CALLMEBOT_PHONE, CALLMEBOT_APIKEY  optional; when both are set, a WhatsApp summary is sent
+  DASHBOARD_URL                   optional; link included in the WhatsApp message
+"""
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "docs" / "jobs.json"
+KEEP_DAYS = 45
+
+# Searches per Adzuna country code. Each entry is a "what" phrase.
+SEARCHES = {
+    "nz": ["dim sum", "dimsum", "yum cha", "dumpling chef", "chinese chef", "cantonese chef", "asian chef"],
+    "au": ["dim sum", "dimsum", "yum cha", "dumpling chef", "chinese chef", "cantonese chef"],
+    "nl": ["dim sum", "chinese kok", "aziatische kok", "wok kok", "chinese chef"],
+    "gb": ["dim sum chef"],
+    "sg": ["dim sum chef"],
+    "ca": ["dim sum chef"],
+}
+COUNTRY = {"nz": "New Zealand", "au": "Australia", "nl": "Netherlands", "gb": "United Kingdom",
+           "sg": "Singapore", "ca": "Canada"}
+PRIORITY = {"nz": 1, "au": 2, "nl": 3}
+
+# A job must look like a kitchen role to be kept.
+CHEF_WORDS = re.compile(r"\b(chef|cook|kok|keuken|dim ?sum|dumpling|yum cha|kitchen|commis|sous|de partie|wok)\b", re.I)
+DIMSUM_WORDS = re.compile(r"\b(dim ?sum|yum ?cha|dumpling|cantonese|har gow|siu mai|xiao long)\b", re.I)
+SPONSOR_WORDS = re.compile(
+    r"(visa sponsor|sponsorship|sponsor visa|will sponsor|can sponsor|accredited employer|\baewv\b|\b482\b|\btss\b|"
+    r"skills in demand|work visa|work permit|werkvergunning|kennismigrant|\btwv\b|\bgvva\b|overseas applicants)", re.I)
+NO_SPONSOR = re.compile(r"(no sponsorship|not sponsor|cannot sponsor|unable to sponsor|must have (full )?(working )?rights|"
+                        r"citizens? (or|and) (permanent )?residents? only|nz residents only|pr only)", re.I)
+SENIOR = re.compile(r"\b(sous|de partie|cdp|head chef|senior|lead|section)\b", re.I)
+
+
+def adzuna(country, what, app_id, app_key):
+    params = {
+        "app_id": app_id, "app_key": app_key, "what_phrase": what, "results_per_page": 50,
+        "max_days_old": 30, "sort_by": "date", "content-type": "application/json",
+    }
+    url = f"https://api.adzuna.com/v1/api/jobs/{country}/search/1?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": "dimsum-chef-jobs/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r).get("results", [])
+
+
+def clean(text):
+    return re.sub(r"<[^>]+>", " ", text or "").replace("…", "...").strip()
+
+
+def to_job(country, raw):
+    title = clean(raw.get("title"))
+    desc = clean(raw.get("description"))
+    blob = f"{title} {desc}"
+    sponsor = "no" if NO_SPONSOR.search(blob) else ("yes" if SPONSOR_WORDS.search(blob) else "unknown")
+    return {
+        "id": f"{country}-{raw.get('id')}",
+        "country": COUNTRY[country],
+        "cc": country,
+        "title": title,
+        "company": clean((raw.get("company") or {}).get("display_name")) or "Unknown employer",
+        "location": clean((raw.get("location") or {}).get("display_name")),
+        "salary_min": raw.get("salary_min"),
+        "salary_max": raw.get("salary_max"),
+        "posted": (raw.get("created") or "")[:10],
+        "url": raw.get("redirect_url"),
+        "snippet": desc[:400],
+        "sponsor": sponsor,
+        "dimsum": bool(DIMSUM_WORDS.search(blob)),
+        "level2_title": bool(SENIOR.search(title)),
+    }
+
+
+def score(j):
+    s = 0
+    s += {"yes": 40, "unknown": 10, "no": -50}[j["sponsor"]]
+    s += 25 if j["dimsum"] else 0
+    s += {1: 20, 2: 12, 3: 10}.get(PRIORITY.get(j["cc"], 9), 0)
+    s += 8 if j["cc"] == "nz" and j["level2_title"] else 0
+    return s
+
+
+def load():
+    if DATA.exists():
+        return json.loads(DATA.read_text(encoding="utf-8"))
+    return {"updated": None, "jobs": []}
+
+
+def send_whatsapp(new_jobs, total):
+    phone, key = os.environ.get("CALLMEBOT_PHONE"), os.environ.get("CALLMEBOT_APIKEY")
+    if not (phone and key):
+        print("WhatsApp not configured; skipping message.")
+        return
+    top = sorted(new_jobs, key=score, reverse=True)[:8]
+    lines = [f"Dimsum chef jobs: {len(new_jobs)} new today ({total} on the list)."]
+    for j in top:
+        tag = "SPONSOR" if j["sponsor"] == "yes" else ("no sponsor" if j["sponsor"] == "no" else "ask visa")
+        lines.append(f"- [{tag}] {j['title']} | {j['company']} | {j['country']}\n  {j['url']}")
+    if not new_jobs:
+        lines = [f"Dimsum chef jobs: no new jobs today ({total} still on the list)."]
+    if os.environ.get("DASHBOARD_URL"):
+        lines.append(f"Dashboard: {os.environ['DASHBOARD_URL']}")
+    text = "\n".join(lines)[:3500]
+    url = "https://api.callmebot.com/whatsapp.php?" + urllib.parse.urlencode(
+        {"phone": phone, "text": text, "apikey": key})
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            print("WhatsApp sent:", r.status)
+    except Exception as e:  # never fail the run because of the message
+        print("WhatsApp failed:", e)
+
+
+def main():
+    app_id, app_key = os.environ.get("ADZUNA_APP_ID"), os.environ.get("ADZUNA_APP_KEY")
+    if not (app_id and app_key):
+        sys.exit("ADZUNA_APP_ID and ADZUNA_APP_KEY must be set.")
+    store = load()
+    known = {j["id"]: j for j in store["jobs"]}
+    today = datetime.now(timezone.utc).date().isoformat()
+    new = []
+    for cc, phrases in SEARCHES.items():
+        for what in phrases:
+            try:
+                results = adzuna(cc, what, app_id, app_key)
+            except Exception as e:
+                print(f"{cc} '{what}': {e}")
+                continue
+            for raw in results:
+                j = to_job(cc, raw)
+                if not CHEF_WORDS.search(j["title"]):
+                    continue
+                if j["id"] in known:
+                    known[j["id"]].update({k: v for k, v in j.items() if k != "first_seen"})
+                    continue
+                j["first_seen"] = today
+                known[j["id"]] = j
+                new.append(j)
+            time.sleep(1)
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).date().isoformat()
+    jobs = [j for j in known.values() if j.get("first_seen", today) >= cutoff]
+    for j in jobs:
+        j["score"] = score(j)
+    jobs.sort(key=lambda j: j.get("posted", ""), reverse=True)
+    jobs.sort(key=lambda j: j["score"], reverse=True)
+    store = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "jobs": jobs}
+    DATA.write_text(json.dumps(store, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{len(new)} new, {len(jobs)} total")
+    send_whatsapp(new, len(jobs))
+
+
+if __name__ == "__main__":
+    main()
