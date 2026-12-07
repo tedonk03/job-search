@@ -94,7 +94,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <body>
 <header class="band top"><div class="wrap">
 <h1>Lowongan chef dimsum di luar negeri</h1>
-<p class="lede" style="margin:0">Lowongan chef baru di Selandia Baru, Australia, Belanda, Jepang dan Timur Tengah, diperbarui setiap pagi jam 06.00 WIB. Lowongan yang menyebut sponsor visa dan dapur Chinese/Asia tampil paling atas.</p>
+<p class="lede" style="margin:0">Lowongan chef baru di Selandia Baru, Australia, Belanda, Jepang, Timur Tengah, Malaysia dan Singapura, diperbarui setiap pagi jam 06.00 WIB. Lowongan yang menyebut sponsor visa dan dapur Chinese/Asia tampil paling atas.</p>
 </div></header>
 <nav class="tabs" role="tablist"><div class="wrap tabrow">
 <button role="tab" data-p="jobs" aria-selected="true">Lowongan</button>
@@ -136,7 +136,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </div></section>
 <section class="band" id="budget"><div class="wrap">
 <h2>Biaya tiap jalur dibanding budget Rp 40 juta</h2>
-<p class="lede">Australia hanya masuk budget kalau perusahaan juga membayar biaya visa. Banyak sponsor mau, jadi tanyakan.</p>
+<p class="lede">Semua jalur kecuali Australia masuk budget. Australia hanya masuk kalau perusahaan juga membayar biaya visa; banyak sponsor mau, jadi tanyakan. Malaysia, Timur Tengah dan Singapura paling murah karena biaya visa ditanggung perusahaan.</p>
 <div class="bars" id="bars"></div>
 </div></section>
 <section class="band" id="countries"><div class="wrap">
@@ -155,6 +155,8 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <li><a target="_blank" rel="noopener" href="https://visaenvoy.com/skills-in-demand-visa/482-sid-english-requirements/">Australia 482: IELTS 5.0 di setiap bagian</a></li>
 <li><a target="_blank" rel="noopener" href="https://www.visaverge.com/news/japan-eats-up-5-year-specified-skilled-worker-visa-quota-fast-in-food-service/">Jepang: SSW bidang restoran berhenti menerima aplikasi baru sejak 13 April 2026</a></li>
 <li><a target="_blank" rel="noopener" href="https://treeglobalpartners.com/en/articles/skilled-labor-visa-guide/">Jepang: visa Skilled Labor untuk koki masakan asing butuh 10 tahun (masa sekolah masak bisa dihitung)</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.mom.gov.sg/passes-and-permits/s-pass/eligibility">MOM Singapura: gaji minimal S Pass S$3.300 (umur 23) sampai S$4.800 (umur 45+)</a></li>
+<li><a target="_blank" rel="noopener" href="https://moha.gov.my/index.php/en/bahagian-pa-soalan-soalan-lazim">KDN Malaysia: sektor restoran (khusus cook) boleh merekrut pekerja Indonesia</a></li>
 <li><a target="_blank" rel="noopener" href="https://uwv.nl/en/employers/forms/arranging-work-and-residence-permits-for-chefs-specialising-in-asian-food">UWV: aturan merekrut chef Asia di Belanda (sejak 1 Juli 2024)</a></li>
 </ul>
 <p>Kurs yang dipakai: NZ$1 ≈ Rp 9.700, AU$1 ≈ Rp 10.800, €1 ≈ Rp 19.000, ¥1 ≈ Rp 107. Data Timur Tengah kurang mendalam dibanding empat negara prioritas.</p>
@@ -213,7 +215,9 @@ const R=[
 {c:"Jepang",r:"Visa Skilled Labor (koki masakan asing)",s:["maybe","Mungkin, perlu cek"],e:"Tidak wajib, tapi bahasa Jepang dasar sangat membantu",fee:"≈ Rp 0,5 jt",tot:18,who:"Perusahaan mengajukan COE ke imigrasi Jepang; butuh bukti 10 tahun (kerja + sekolah masak)"},
 {c:"Belanda",r:"Izin kerja chef restoran Asia (TWV + izin tinggal)",s:["maybe","Mungkin, lowongan sedikit"],e:"Tidak ada tes",fee:"Dibayar perusahaan",tot:22,who:"Perusahaan urus hampir semuanya dan wajib menyediakan tempat tinggal"},
 {c:"Australia",r:"Skills in Demand visa (482), Core Skills",s:["hard","Setelah belajar bahasa Inggris"],e:"IELTS 5.0 di setiap bagian",fee:"AU$4.015",tot:65,who:"Perusahaan nominasi, chef apply; mungkin perlu skills assessment TRA"},
-{c:"Timur Tengah (UEA, Qatar, Saudi)",r:"Visa kerja hotel atau restoran",s:["maybe","Batu loncatan"],e:"Dasar sudah cukup",fee:"Dibayar perusahaan",tot:4,who:"Perusahaan urus visa dan biasanya tiket"}
+{c:"Timur Tengah (UEA, Qatar, Saudi)",r:"Visa kerja hotel atau restoran",s:["maybe","Batu loncatan"],e:"Dasar sudah cukup",fee:"Dibayar perusahaan",tot:4,who:"Perusahaan urus visa dan biasanya tiket"},
+{c:"Malaysia",r:"Permit pekerja asing sektor restoran (khusus cook)",s:["maybe","Batu loncatan, dekat"],e:"Tidak perlu",fee:"Levy dibayar perusahaan",tot:4,who:"Perusahaan urus kuota dan permit; lewat agen resmi P2MI"},
+{c:"Singapura",r:"S Pass (Work Permit restoran tidak terbuka untuk orang Indonesia)",s:["hard","Sulit, gaji minimal tinggi"],e:"Dasar, wawancara bahasa Inggris",fee:"Dibayar perusahaan",tot:6,who:"Perusahaan ajukan S Pass; gaji minimal ≈ S$3.900/bulan untuk umur 32"}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
 document.getElementById("rows").innerHTML=R.map(x=>`<tr><td class="c">${esc(x.c)}</td><td>${esc(x.r)}</td><td><span class="st ${x.s[0]}">${esc(x.s[1])}</span></td><td>${esc(x.e)}</td><td class="num">${esc(x.fee)}</td><td class="num">${x.tot==null?"–":"≈ Rp "+x.tot+" jt"}</td><td>${esc(x.who)}</td></tr>`).join("");
@@ -235,7 +239,13 @@ steps:["Mulai kursus bahasa Inggris sekarang dan ambil IELTS General kalau sudah
 cost:[["Kursus bahasa Inggris dan tes IELTS","≈ Rp 7 jt"],["Biaya visa","AU$4.015 ≈ Rp 43,4 jt"],["Medical dan dokumen","≈ Rp 2,5 jt"],["Tiket dan 2 minggu pertama","≈ Rp 12 jt"],["Total (≈ Rp 22 jt kalau visa dibayar perusahaan)","≈ Rp 65 jt"]]},
 {h:"Hotel Timur Tengah: berangkat dulu",p:"Hotel besar di Dubai, Abu Dhabi, Doha dan Riyadh punya restoran Chinese dan sering merekrut chef dimsum Indonesia. Perusahaan membayar visa dan biasanya tiket serta tempat tinggal, dan bahasa Inggris dasar sudah cukup. Gaji lebih rendah dari Selandia Baru, tapi menambah pengalaman hotel internasional dan tabungan untuk langkah berikutnya.",
 steps:["Cari \"dim sum chef\" atau \"Chinese CDP\" di situs karier hotel dan situs lowongan Timur Tengah.","Hanya pakai agen resmi yang terdaftar di Kementerian P2MI, dan jangan pernah membayar biaya penempatan."],
-cost:[["Visa, tiket, tempat tinggal","Dibayar perusahaan"],["Medical, dokumen","≈ Rp 2–5 jt"],["Total","≈ Rp 4 jt"]]}
+cost:[["Visa, tiket, tempat tinggal","Dibayar perusahaan"],["Medical, dokumen","≈ Rp 2–5 jt"],["Total","≈ Rp 4 jt"]]},
+{h:"Malaysia: paling dekat dan murah",p:"Malaysia mengizinkan pekerja asing dari Indonesia di sektor restoran, khusus untuk posisi cook. Perusahaan membayar levy dan mengurus permit. Gaji lebih rendah (upah minimum RM1.700/bulan, chef dimsum berpengalaman bisa lebih), tapi biayanya kecil, bahasa Melayu mudah dipahami, dan restoran Chinese sangat banyak. Cocok sebagai batu loncatan untuk menambah pengalaman luar negeri.",
+steps:["Cari \"dim sum chef\" atau \"tukang masak dim sum\" di JobStreet Malaysia dan restoran Chinese di Kuala Lumpur, Penang, Johor.","Berangkat lewat agen resmi yang terdaftar di Kementerian P2MI; jangan lewat jalur turis.","Pastikan kontrak menyebut gaji, jam kerja, tempat tinggal, dan siapa yang membayar tiket."],
+cost:[["Permit dan levy","Dibayar perusahaan"],["Medical, paspor, dokumen","≈ Rp 2,5 jt"],["Tiket Jakarta–Kuala Lumpur","≈ Rp 1,5 jt"],["Total","≈ Rp 4 jt"]]},
+{h:"Singapura: sulit untuk posisi cook",p:"Work Permit untuk restoran di Singapura hanya terbuka untuk pekerja dari Malaysia, Tiongkok dan beberapa negara tertentu, tidak termasuk Indonesia. Jalur yang tersisa adalah S Pass, dengan gaji minimal sekitar S$3.900 per bulan untuk umur 32 (naik lagi mulai 2027). Biasanya hanya hotel besar atau restoran Chinese ternama yang mau membayar setinggi itu untuk Sous Chef atau Head Dim Sum Chef.",
+steps:["Fokus ke hotel dan grup restoran Chinese besar (lihat lowongan Singapura di tab Lowongan).","Lamar posisi Sous Chef / Head Dim Sum Chef, bukan cook biasa.","Tanyakan langsung apakah mereka bisa mengajukan S Pass."],
+cost:[["Biaya S Pass","Dibayar perusahaan"],["Dokumen","≈ Rp 1,5 jt"],["Tiket Jakarta–Singapura","≈ Rp 1,5 jt"],["Biaya hidup awal","≈ Rp 3 jt"],["Total","≈ Rp 6 jt"]]}
 ];
 document.getElementById("cards").innerHTML=C.map(x=>`<article class="card"><h3>${esc(x.h)}</h3><p>${esc(x.p)}</p><ol>${x.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>${x.cost.length?`<table class="cost">${x.cost.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${esc(r[1])}</td></tr>`).join("")}</table>`:""}</article>`).join("");
 
@@ -244,6 +254,7 @@ const J=[
 ["Australia",[["Seek AU: chef sponsor 482","https://au.seek.com/482-visa-sponsorship-chef-jobs"],["Seek AU: dim sum chef","https://au.seek.com/dim-sum-chef-jobs"],["Jora: chef sponsor 482","https://au.jora.com/Chef-482-Visa-Sponsorship-jobs-in-Australia"]]],
 ["Jepang",[["Indeed Jepang: 点心 (dimsum)","https://jp.indeed.com/q-%E7%82%B9%E5%BF%83-%E8%AA%BF%E7%90%86-%E6%B1%82%E4%BA%BA.html"],["Indeed Jepang: 中華 調理師 (koki Chinese)","https://jp.indeed.com/q-%E4%B8%AD%E8%8F%AF-%E8%AA%BF%E7%90%86%E5%B8%AB-%E6%B1%82%E4%BA%BA.html"],["Indeed Jepang: 技能ビザ 調理 (visa koki)","https://jp.indeed.com/q-%E6%8A%80%E8%83%BD%E3%83%93%E3%82%B6-%E8%AA%BF%E7%90%86-%E6%B1%82%E4%BA%BA.html"]]],
 ["Belanda",[["Indeed NL: Chinese kok","https://nl.indeed.com/q-chinese-kok-vacatures.html"],["Indeed NL: dim sum","https://nl.indeed.com/q-dim-sum-vacatures.html"],["Kokswereld: lowongan restoran","https://www.kokswereld.nl/bedrijfstype/restaurant-vacatures/"]]],
+["Malaysia dan Singapura",[["JobStreet MY: dim sum chef","https://my.jobstreet.com/dim-sum-chef-jobs"],["JobStreet SG: dim sum chef","https://sg.jobstreet.com/dim-sum-chef-jobs"]]],
 ["Timur Tengah",[["Bayt: dim sum chef","https://www.bayt.com/en/international/jobs/dim-sum-chef-jobs/"],["GulfTalent: chef","https://www.gulftalent.com/jobs/chef"]]]
 ];
 const $=id=>document.getElementById(id);let JOBS=[],UPD="";
