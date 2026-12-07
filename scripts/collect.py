@@ -1,10 +1,13 @@
 """Collect dimsum / Chinese chef jobs from Adzuna, keep a rolling list, and send new ones to WhatsApp.
 
-Environment variables (set as GitHub Actions secrets):
-  ADZUNA_APP_ID, ADZUNA_APP_KEY   required for collecting
+Environment variables (set as GitHub Actions secrets). At least one job source is needed:
+  CAREERJET_API_KEY               free Careerjet publisher key (recommended)
+  ADZUNA_APP_ID, ADZUNA_APP_KEY   optional; Adzuna's free plan only allows 25 test calls
   CALLMEBOT_PHONE, CALLMEBOT_APIKEY  optional; when both are set, a WhatsApp summary is sent
   DASHBOARD_URL                   optional; link included in the WhatsApp message
 """
+import base64
+import hashlib
 import json
 import os
 import re
@@ -52,6 +55,49 @@ def adzuna(country, what, app_id, app_key):
     req = urllib.request.Request(url, headers={"User-Agent": "dimsum-chef-jobs/1.0"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r).get("results", [])
+
+
+CJ_LOCALE = {"nz": "en_NZ", "au": "en_AU", "nl": "nl_NL", "gb": "en_GB", "sg": "en_SG", "ca": "en_CA"}
+
+
+def careerjet(country, what, key):
+    """Return Careerjet results converted to the Adzuna-like shape used by to_job."""
+    params = {"locale_code": CJ_LOCALE[country], "keywords": what, "sort": "date", "page_size": 50,
+              "user_ip": os.environ.get("RUNNER_IP", "1.1.1.1"), "user_agent": "Mozilla/5.0 (dimsum-chef-jobs)"}
+    url = "https://search.api.careerjet.net/v4/query?" + urllib.parse.urlencode(params)
+    auth = base64.b64encode(f"{key}:".encode()).decode()
+    req = urllib.request.Request(url, headers={"Authorization": f"Basic {auth}", "User-Agent": "dimsum-chef-jobs/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.load(r)
+    out = []
+    for j in data.get("jobs", []) if data.get("type") == "JOBS" else []:
+        u = j.get("url") or ""
+        out.append({"id": "cj" + hashlib.md5(u.encode()).hexdigest()[:16], "title": j.get("title"),
+                    "description": j.get("description"), "company": {"display_name": j.get("company")},
+                    "location": {"display_name": j.get("locations")}, "created": _cj_date(j.get("date")),
+                    "redirect_url": u, "salary_min": j.get("salary_min"), "salary_max": j.get("salary_max")})
+    return out
+
+
+def _cj_date(d):
+    if not d:
+        return ""
+    for fmt in ("%a, %d %b %Y %H:%M:%S %Z", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(d, fmt).date().isoformat()
+        except ValueError:
+            pass
+    return str(d)[:10]
+
+
+def sources():
+    """Yield (name, fetch function) for every job source that has a key."""
+    if os.environ.get("CAREERJET_API_KEY"):
+        k = os.environ["CAREERJET_API_KEY"]
+        yield "careerjet", lambda cc, w: careerjet(cc, w, k)
+    if os.environ.get("ADZUNA_APP_ID") and os.environ.get("ADZUNA_APP_KEY"):
+        a, b = os.environ["ADZUNA_APP_ID"], os.environ["ADZUNA_APP_KEY"]
+        yield "adzuna", lambda cc, w: adzuna(cc, w, a, b)
 
 
 def clean(text):
@@ -121,31 +167,31 @@ def send_whatsapp(new_jobs, total):
 
 
 def main():
-    app_id, app_key = os.environ.get("ADZUNA_APP_ID"), os.environ.get("ADZUNA_APP_KEY")
-    if not (app_id and app_key):
-        sys.exit("ADZUNA_APP_ID and ADZUNA_APP_KEY must be set.")
+    srcs = list(sources())
+    if not srcs:
+        sys.exit("Set CAREERJET_API_KEY (or ADZUNA_APP_ID and ADZUNA_APP_KEY) as a secret.")
     store = load()
     known = {j["id"]: j for j in store["jobs"]}
     today = datetime.now(timezone.utc).date().isoformat()
     new = []
-    for cc, phrases in SEARCHES.items():
-        for what in phrases:
-            try:
-                results = adzuna(cc, what, app_id, app_key)
-            except Exception as e:
-                print(f"{cc} '{what}': {e}")
+    combos = [(n, f, cc, w) for n, f in srcs for cc, ph in SEARCHES.items() for w in ph]
+    for name, fetch, cc, what in combos:
+        try:
+            results = fetch(cc, what)
+        except Exception as e:
+            print(f"{name} {cc} '{what}': {e}")
+            continue
+        for raw in results:
+            j = to_job(cc, raw)
+            if not CHEF_WORDS.search(j["title"]):
                 continue
-            for raw in results:
-                j = to_job(cc, raw)
-                if not CHEF_WORDS.search(j["title"]):
-                    continue
-                if j["id"] in known:
-                    known[j["id"]].update({k: v for k, v in j.items() if k != "first_seen"})
-                    continue
-                j["first_seen"] = today
-                known[j["id"]] = j
-                new.append(j)
-            time.sleep(1)
+            if j["id"] in known:
+                known[j["id"]].update({k: v for k, v in j.items() if k != "first_seen"})
+                continue
+            j["first_seen"] = today
+            known[j["id"]] = j
+            new.append(j)
+        time.sleep(1)
     cutoff = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).date().isoformat()
     jobs = [j for j in known.values() if j.get("first_seen", today) >= cutoff]
     for j in jobs:

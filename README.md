@@ -3,7 +3,7 @@
 A free daily list of dimsum and Chinese chef jobs in New Zealand, Australia, the Netherlands and a few other countries. Jobs that mention visa sponsorship come first. The dashboard also covers visa routes and costs for an Indonesian chef.
 
 Every day at 06:00 Jakarta time, GitHub Actions:
-1. collects new jobs from the Adzuna job search API (`scripts/collect.py`),
+1. collects new jobs from the Careerjet job search API (Adzuna optional) (`scripts/collect.py`),
 2. saves them to `docs/jobs.json`,
 3. publishes the dashboard in `docs/` to GitHub Pages,
 4. sends the new jobs to WhatsApp through CallMeBot (optional).
@@ -11,9 +11,8 @@ Every day at 06:00 Jakarta time, GitHub Actions:
 ## One-time setup
 
 1. **Pages:** Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-2. **Adzuna key:** sign up at https://developer.adzuna.com/signup (free). Then go to Settings → Secrets and variables → Actions → New repository secret and add:
-   - `ADZUNA_APP_ID`
-   - `ADZUNA_APP_KEY`
+2. **Careerjet key (free):** create a publisher account at https://www.careerjet.com/partners/ (use the dashboard URL below as your website), then get the API key from the publisher area. Go to Settings → Secrets and variables → Actions → New repository secret and add `CAREERJET_API_KEY`.
+   - Optional: `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` (Adzuna's free plan only allows 25 test calls, so it is not used by default).
 3. **WhatsApp (optional, add later):**
    - Get the current bot number from https://www.callmebot.com/blog/free-api-whatsapp-messages/ and save it in your phone contacts. (In December 2026 the page said the bot was full; check again later.)
    - Send it this WhatsApp message: `I allow callmebot to send me messages`
