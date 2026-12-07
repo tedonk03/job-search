@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "docs" / "jobs.json"
-KEEP_DAYS = 45
+KEEP_DAYS = 30
 
 # Searches per Adzuna country code. Each entry is a "what" phrase.
 SEARCHES = {
