@@ -2,7 +2,11 @@ name: Daily job collection
 
 on:
   schedule:
-    - cron: "0 23 * * *"   # 06:00 in Jakarta (WIB)
+    # GitHub often delays or skips jobs scheduled exactly on the hour, so use odd minutes
+    # and a backup run. The script only sends WhatsApp once per day.
+    - cron: "37 21 * * *"   # 04:37 WIB
+    - cron: "13 23 * * *"   # 06:13 WIB (backup)
+    - cron: "41 2 * * *"    # 09:41 WIB (backup)
   workflow_dispatch:
   push:
     branches: [main]

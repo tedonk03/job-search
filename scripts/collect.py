@@ -217,7 +217,7 @@ def send_whatsapp(new_jobs, total):
     phone, key = secret("CALLMEBOT_PHONE"), secret("CALLMEBOT_APIKEY")
     if not (phone and key):
         print("WhatsApp not configured; skipping message.")
-        return
+        return False
     top = sorted(new_jobs, key=score, reverse=True)[:8]
     lines = [f"Lowongan chef: {len(new_jobs)} baru hari ini ({total} di daftar)."]
     for j in top:
@@ -233,8 +233,10 @@ def send_whatsapp(new_jobs, total):
     try:
         with urllib.request.urlopen(url, timeout=30) as r:
             print("WhatsApp sent:", r.status)
+            return True
     except Exception as e:  # never fail the run because of the message
         print("WhatsApp failed:", e)
+        return False
 
 
 def main():
@@ -278,11 +280,18 @@ def main():
     jobs.sort(key=lambda j: j["score"], reverse=True)
     wib = datetime.now(timezone(timedelta(hours=7)))
     bln = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"][wib.month - 1]
-    store = {"updated": f"{wib.day} {bln} {wib.year} {wib:%H.%M} WIB", "run_date": today, "new_count": len(new),
-             "jobs": jobs}
-    DATA.write_text(json.dumps(store, ensure_ascii=False, indent=1), encoding="utf-8")
+    prev_run = store.get("run_date")
+    new_today = len(new) + (store.get("new_count", 0) if prev_run == today else 0)
+    store = {"updated": f"{wib.day} {bln} {wib.year} {wib:%H.%M} WIB", "run_date": today, "new_count": new_today,
+             "whatsapp_date": store.get("whatsapp_date"), "jobs": jobs}
     print(f"{len(new)} new, {len(jobs)} total")
-    send_whatsapp(new, len(jobs))
+    if store.get("whatsapp_date") != today:
+        today_new = [j for j in jobs if j.get("first_seen") == today]
+        if send_whatsapp(today_new, len(jobs)):
+            store["whatsapp_date"] = today
+    else:
+        print("WhatsApp already sent today; skipping.")
+    DATA.write_text(json.dumps(store, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
