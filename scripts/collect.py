@@ -150,7 +150,8 @@ def _jooble(country, what, key, location):
         raise last
     return [{"id": "jb" + str(j.get("id")), "title": j.get("title"), "description": j.get("snippet"),
              "company": {"display_name": j.get("company")}, "location": {"display_name": j.get("location")},
-             "created": (j.get("updated") or "")[:10], "redirect_url": j.get("link")} for j in data.get("jobs", [])]
+             "created": (j.get("updated") or "")[:10], "redirect_url": j.get("link"), "source": j.get("source")}
+            for j in data.get("jobs", [])]
 
 
 def sources():
@@ -189,6 +190,7 @@ def to_job(country, raw):
         "posted": (raw.get("created") or "")[:10],
         "url": raw.get("redirect_url"),
         "snippet": desc[:400],
+        "source": clean(raw.get("source")) or "",
         "sponsor": sponsor,
         "dimsum": bool(DIMSUM_WORDS.search(blob)),
         "asian": bool(ASIAN_WORDS.search(blob)),
