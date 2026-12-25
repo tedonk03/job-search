@@ -1,5 +1,5 @@
 // ---------- Strict filter: which public listings are worth his time ----------
-const ASIAN = /\b(chinese|asian|cantonese|dim ?sum|yum ?cha|dumplings?|wok|szechuan|sichuan|hong kong|oriental|noodles?|bao|chinese kok|aziatisch\w*|chinees\w*)\b/i;
+const ASIAN = /\b(chinese|asian|cantonese|dim ?sum|yum ?cha|dumplings?|wok|szechuan|sichuan|hong kong|oriental|indonesian|noodles?|bao|chinese kok|aziatisch\w*|chinees\w*)\b/i;
 // Only wording where the employer offers or discusses sponsorship. "Employer Sponsored Jobs" is a recruiter's name, not an offer.
 const OFFERS = /(visa sponsor\w*|sponsorship (is )?(available|offered|provided|for|on offer)|potential sponsorship|(will|can|able to|happy to|willing to) sponsor|need visa sponsorship|accredited\s+employer|aewv|skills in demand|overseas applicants (are )?(welcome|accepted)|visa (is )?(provided|supplied)|assist [^.]{0,40}sponsorship)/i;
 // Any of these means a person still living in Indonesia cannot get the job.
@@ -10,6 +10,9 @@ const NZ_NO_TEST = /\b(chef de partie|cdp|sous[ -]?chef)\b/i;
 const HOTELS = /\b(accor\w*|marriott|hilton|ihg|intercontinental|rosewood\w*|hyatt|four ?seasons|mandarin oriental|shangri.?la|rotana|jumeirah|fairmont|raffles|kempinski|atlantis|kerzner)\b/i;
 const MAX_AGE_DAYS = 45;
 const AGENT = /(employer sponsored jobs|red migration|recruit\w*|talent|staffing|migration|randstad|manpower)/i;
+// New Zealand has a separate visa for up to 100 Indonesian chefs. The job itself must be as an "Indonesian chef",
+// so it is only raised for Indonesian kitchens: https://www.immigration.govt.nz/visas/indonesia-special-work-visa
+const INDONESIAN = /\bindonesian?\b/i;
 const GULF_CC = ['ae', 'qa', 'sa'];
 
 // Returns null (hide it) or {list: 'siap' | 'cek', why, agent, score}.
@@ -35,6 +38,7 @@ function classify(j) {
     const hotel = HOTELS.test((j.company || '') + ' ' + (j.source || ''));
     return { list: 'cek', agent, score: score + (hotel ? 10 : 0), why: hotel ? 'Jaringan hotel besar. Visa biasanya diurus perusahaan, tapi iklan tidak menyebutnya.' : 'Iklan tidak menyebut visa. Tanyakan dulu.' };
   }
+  if (j.cc === 'nz' && INDONESIAN.test(text + ' ' + j.company)) return { list: 'cek', agent, score: score + 30, why: 'Dapur Indonesia: Indonesia Special Work Visa mungkin bisa dipakai. Kontrak harus menyebut "Indonesian chef".' };
   if (j.cc === 'nz' && (asian || NZ_NO_TEST.test(title))) return { list: 'cek', agent, score, why: 'Iklan tidak menyebut sponsor. Cek apakah perusahaan terakreditasi.' };
   if (['nl', 'my'].indexOf(j.cc) >= 0 && asian) return { list: 'cek', agent, score, why: 'Iklan tidak menyebut izin kerja. Tanyakan dulu.' };
   return null; // Singapore and Australia without stated sponsorship: closed for him in practice.

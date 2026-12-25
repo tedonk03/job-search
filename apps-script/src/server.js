@@ -86,7 +86,7 @@ const cvFor_ = (all, cc) => all[cvCode_(cc)] || all.UMUM || null;
 // ---------- Email drafts ----------
 function draft_(j, s) {
   const visa = {
-    nz: 'an Accredited Employer Work Visa (AEWV)', nl: 'a combined residence and work permit (GVVA)',
+    nz: (INDONESIAN.test(j.title + ' ' + j.company) ? 'the Indonesia Special Work Visa (Indonesian chef) or ' : '') + 'an Accredited Employer Work Visa (AEWV)', nl: 'a combined residence and work permit (GVVA)',
     au: 'a Skills in Demand visa (subclass 482)', my: 'a foreign worker permit', sg: 'an S Pass',
   }[j.cc] || 'an employment visa';
   const role = j.title || 'Dim Sum Chef';

@@ -21,6 +21,11 @@ test('filter keeps only jobs open to someone abroad', () => {
   assert.equal(list({ title: 'Pastry Chef' }), undefined);
   assert.equal(list({ posted: '2020-01-01' }), undefined);
 });
+test('the Indonesian chef visa is only mentioned for Indonesian kitchens', () => {
+  const w = ready({ jobs: { jobs: [job({ title: 'Indonesian Chef', snippet: 'Busy kitchen' })] } }), body = id => w.app.muat().items.find(i => i.id === id).body;
+  assert.match(body('nz-1'), /Indonesia Special Work Visa/);
+  assert.doesNotMatch(body('emp-a'), /Special Work Visa/);
+});
 test('test mode sends only to the account owner and changes nothing', () => {
   const w = ready(); w.app.simpan({ name: 'Test Chef', phone: '', account: 'other@gmail.com', test: true });
   w.app.kirim(q(w, 'emp-a'));
