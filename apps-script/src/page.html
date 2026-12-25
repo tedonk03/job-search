@@ -27,7 +27,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'
 const call=(f,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[f](...a));
 let tt;function toast(t,btn,fn){clearTimeout(tt);const e=$('#toast');e.hidden=false;e.innerHTML='<span></span>';e.firstChild.textContent=t;if(btn){const b=document.createElement('button');b.textContent=btn;b.onclick=fn;e.append(b)}else tt=setTimeout(()=>e.hidden=true,6000)}
 const fail=e=>toast((e&&e.message||'Ada masalah. Coba lagi.').replace(/^(Exception|Error): /,''));
-async function load(){D=await call('muat');draw()}
+async function load(){D=JSON.parse(await call('muat'));draw()}
 const open_=x=>['Siap','Gagal'].includes(x.status);
 function draw(){
  document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.t;b.setAttribute('aria-selected',t===tab);const n=D.items.filter(x=>open_(x)&&x.list===t).length;if(t==='siap')b.textContent='Siap ('+n+')';if(t==='cek')b.textContent='Cek dulu ('+n+')'});
@@ -72,5 +72,5 @@ m.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=b.
  b.disabled=true;try{await call('tandai',x.id,a==='skip'?'Dilewati':'Terkirim');if(a==='skip'){toast('Dilewati.','Batal',async()=>{$('#toast').hidden=true;try{await call('tandai',x.id,'Siap');await load()}catch(e){fail(e)}});const el=$('#toast');tt=setTimeout(()=>el.hidden=true,6000)}else toast('Dicatat di Riwayat.');x.status=a==='skip'?'Dilewati':'Terkirim';D.items=D.items.filter(i=>i.status!=='Dilewati');c.remove();if(a==='done')await load()}catch(err){b.disabled=false;fail(err)}};
 m.onchange=async e=>{if(!e.target.matches('[data-s]'))return;try{await call('tandai',e.target.closest('.card').dataset.id,e.target.value);toast('Status disimpan.');await load()}catch(err){fail(err);load()}};
 m.onsubmit=async e=>{e.preventDefault();const f=e.target,o=Object.fromEntries(new FormData(f)),b=f.querySelector('button');b.disabled=true;try{if(f.id==='f1'){o.test=f.test.checked;await call('simpan',o);toast('Disimpan.')}else{await call('tambah',o);tab='siap';toast('Ditambahkan ke tab Siap.')}await load()}catch(err){b.disabled=false;fail(err)}};
-load().catch(e=>{m.innerHTML='<p>Halaman belum bisa dimuat. Muat ulang, atau jalankan "siapkan" di editor.</p>';fail(e)});
+load().catch(e=>{m.innerHTML='<div class="note"><b>Halaman belum bisa dimuat.</b> Muat ulang halaman. Kalau tetap gagal, kirim tangkapan layar pesan ini:<br>'+esc(e&&e.message||e)+'</div>'});
 </script></body></html>

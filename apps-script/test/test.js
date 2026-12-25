@@ -7,7 +7,7 @@ const emp = { employers: [
   { id: 'emp-b', cc: 'nz', company: 'B', email: 'A@a.co.nz', url: 'https://b.co.nz', vacancy: false }] };
 const ready = (o) => { const w = start(Object.assign({ employers: emp, jobs: { jobs: [] } }, o)); w.app.siapkan(); return w; };
 const live = (w) => w.app.simpan({ name: 'Test Chef', experience: 'I cook.', phone: '+62 1', account: w.me, test: false });
-const q = (w, id, x) => { const i = w.app.muat().items.find(r => r.id === id); return Object.assign({ id, to: i.to, subject: i.subject, body: i.body, cvId: i.cv && i.cv.id }, x); };
+const q = (w, id, x) => { const i = w.state().items.find(r => r.id === id); return Object.assign({ id, to: i.to, subject: i.subject, body: i.body, cvId: i.cv && i.cv.id }, x); };
 
 test('filter keeps only jobs open to someone abroad', () => {
   const c = start().app.classify, list = o => (c(job(o)) || {}).list;
@@ -28,15 +28,22 @@ test('filter keeps only jobs open to someone abroad', () => {
   assert.equal(list({ posted: '2020-01-01' }), undefined);
 });
 test('the Indonesian chef visa is only mentioned for Indonesian kitchens', () => {
-  const w = ready({ jobs: { jobs: [job({ title: 'Indonesian Chef', snippet: 'Busy kitchen' })] } }), body = id => w.app.muat().items.find(i => i.id === id).body;
+  const w = ready({ jobs: { jobs: [job({ title: 'Indonesian Chef', snippet: 'Busy kitchen' })] } }), body = id => w.state().items.find(i => i.id === id).body;
   assert.match(body('nz-1'), /Indonesia Special Work Visa/);
   assert.doesNotMatch(body('emp-a'), /Special Work Visa/);
+});
+test('the page always gets its data, before and after sending', () => {
+  const w = ready(); live(w);
+  assert.equal(w.state().items.length, 2);
+  assert.ok(w.call('kirim', q(w, 'emp-a')).sent);
+  assert.equal(w.state().items.find(i => i.id === 'emp-a').status, 'Terkirim');
+  assert.equal(w.call('tandai', 'emp-a', 'Dibalas'), true);
 });
 test('test mode sends only to the account owner and changes nothing', () => {
   const w = ready(); w.app.simpan({ name: 'Test Chef', experience: 'I cook.', phone: '', account: 'other@gmail.com', test: true });
   w.app.kirim(q(w, 'emp-a'));
   assert.deepEqual(w.sent.map(m => m.to), ['me@gmail.com']);
-  assert.equal(w.app.muat().items.find(i => i.id === 'emp-a').status, 'Siap');
+  assert.equal(w.state().items.find(i => i.id === 'emp-a').status, 'Siap');
 });
 test('real sending is locked to the applicant account', () => {
   const w = ready();

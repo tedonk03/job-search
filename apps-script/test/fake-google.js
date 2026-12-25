@@ -31,5 +31,13 @@ module.exports = function start({ me = 'me@gmail.com', jobs, employers, cvs = ['
       || fs.readFileSync(path.join(repo, 'docs', /employers/.test(u) ? 'employers.json' : 'jobs.json'), 'utf8') }) },
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'lamaran-chef.gs'), 'utf8') + '\n;Object.assign(this,{classify,PAGE})', ctx);
-  w.app = ctx; return w;
+  w.app = ctx;
+  // Like google.script.run: the page gets null for the whole answer when any value in it cannot be passed on.
+  w.call = (f, ...a) => {
+    const bad = v => v === undefined ? false : typeof v === 'number' ? !Number.isFinite(v) : typeof v === 'function' || Object.prototype.toString.call(v) === '[object Date]'
+      || (v !== null && typeof v === 'object' && Object.values(v).some(bad));
+    const r = ctx[f](...a); return bad(r) ? null : r === undefined ? null : JSON.parse(JSON.stringify(r));
+  };
+  w.state = () => JSON.parse(w.call('muat'));
+  return w;
 };

@@ -209,18 +209,19 @@ function doGet() {
   PropertiesService.getScriptProperties().setProperty('URL', ScriptApp.getService().getUrl());
   return HtmlService.createHtmlOutput(PAGE).setTitle('Lamaran Chef').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
+// Returned as text: google.script.run hands the page null if any value (such as Infinity) cannot be passed on.
 function muat() {
   const s = settings_(), all = cvs_(), rows = rows_(book_().getSheetByName('Lamaran'));
-  return {
+  return JSON.stringify({
     test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
     sheet: book_().getUrl(), folder: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER')).getUrl(),
     items: rows.filter(r => r.status !== 'Dilewati').map(r => {
       const cv = cvFor_(all, r.negara);
       return { id: r.id, list: r.daftar, cc: r.negara, country: COUNTRY[r.negara] || r.negara, title: r.posisi, company: r.perusahaan, location: r.lokasi, url: r.link, source: r.sumber,
-        why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: r.subjek, body: r.isi, status: r.status, sent: r.dikirim, days: Math.floor(daysSince_(r.dikirim)), usedCv: r.cv, note: r.catatan,
+        why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: r.subjek, body: r.isi, status: r.status, sent: r.dikirim, days: r.dikirim ? Math.floor(daysSince_(r.dikirim)) : 0, usedCv: r.cv, note: r.catatan,
         cv: cv && { id: cv.id, name: cv.name, url: cv.url } };
     }),
-  };
+  });
 }
 function sentToday_(rows) {
   const t = stamp_().slice(0, 10);
@@ -339,7 +340,7 @@ const PAGE = [
 "const call=(f,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[f](...a));",
 "let tt;function toast(t,btn,fn){clearTimeout(tt);const e=$('#toast');e.hidden=false;e.innerHTML='<span></span>';e.firstChild.textContent=t;if(btn){const b=document.createElement('button');b.textContent=btn;b.onclick=fn;e.append(b)}else tt=setTimeout(()=>e.hidden=true,6000)}",
 "const fail=e=>toast((e&&e.message||'Ada masalah. Coba lagi.').replace(/^(Exception|Error): /,''));",
-"async function load(){D=await call('muat');draw()}",
+"async function load(){D=JSON.parse(await call('muat'));draw()}",
 "const open_=x=>['Siap','Gagal'].includes(x.status);",
 "function draw(){",
 " document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.t;b.setAttribute('aria-selected',t===tab);const n=D.items.filter(x=>open_(x)&&x.list===t).length;if(t==='siap')b.textContent='Siap ('+n+')';if(t==='cek')b.textContent='Cek dulu ('+n+')'});",
@@ -384,6 +385,6 @@ const PAGE = [
 " b.disabled=true;try{await call('tandai',x.id,a==='skip'?'Dilewati':'Terkirim');if(a==='skip'){toast('Dilewati.','Batal',async()=>{$('#toast').hidden=true;try{await call('tandai',x.id,'Siap');await load()}catch(e){fail(e)}});const el=$('#toast');tt=setTimeout(()=>el.hidden=true,6000)}else toast('Dicatat di Riwayat.');x.status=a==='skip'?'Dilewati':'Terkirim';D.items=D.items.filter(i=>i.status!=='Dilewati');c.remove();if(a==='done')await load()}catch(err){b.disabled=false;fail(err)}};",
 "m.onchange=async e=>{if(!e.target.matches('[data-s]'))return;try{await call('tandai',e.target.closest('.card').dataset.id,e.target.value);toast('Status disimpan.');await load()}catch(err){fail(err);load()}};",
 "m.onsubmit=async e=>{e.preventDefault();const f=e.target,o=Object.fromEntries(new FormData(f)),b=f.querySelector('button');b.disabled=true;try{if(f.id==='f1'){o.test=f.test.checked;await call('simpan',o);toast('Disimpan.')}else{await call('tambah',o);tab='siap';toast('Ditambahkan ke tab Siap.')}await load()}catch(err){b.disabled=false;fail(err)}};",
-"load().catch(e=>{m.innerHTML='<p>Halaman belum bisa dimuat. Muat ulang, atau jalankan \"siapkan\" di editor.</p>';fail(e)});",
+"load().catch(e=>{m.innerHTML='<div class=\"note\"><b>Halaman belum bisa dimuat.</b> Muat ulang halaman. Kalau tetap gagal, kirim tangkapan layar pesan ini:<br>'+esc(e&&e.message||e)+'</div>'});",
 "</script></body></html>"
 ].join('\n');

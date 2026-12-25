@@ -156,18 +156,19 @@ function doGet() {
   PropertiesService.getScriptProperties().setProperty('URL', ScriptApp.getService().getUrl());
   return HtmlService.createHtmlOutput(PAGE).setTitle('Lamaran Chef').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
+// Returned as text: google.script.run hands the page null if any value (such as Infinity) cannot be passed on.
 function muat() {
   const s = settings_(), all = cvs_(), rows = rows_(book_().getSheetByName('Lamaran'));
-  return {
+  return JSON.stringify({
     test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
     sheet: book_().getUrl(), folder: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER')).getUrl(),
     items: rows.filter(r => r.status !== 'Dilewati').map(r => {
       const cv = cvFor_(all, r.negara);
       return { id: r.id, list: r.daftar, cc: r.negara, country: COUNTRY[r.negara] || r.negara, title: r.posisi, company: r.perusahaan, location: r.lokasi, url: r.link, source: r.sumber,
-        why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: r.subjek, body: r.isi, status: r.status, sent: r.dikirim, days: Math.floor(daysSince_(r.dikirim)), usedCv: r.cv, note: r.catatan,
+        why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: r.subjek, body: r.isi, status: r.status, sent: r.dikirim, days: r.dikirim ? Math.floor(daysSince_(r.dikirim)) : 0, usedCv: r.cv, note: r.catatan,
         cv: cv && { id: cv.id, name: cv.name, url: cv.url } };
     }),
-  };
+  });
 }
 function sentToday_(rows) {
   const t = stamp_().slice(0, 10);
