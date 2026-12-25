@@ -14,7 +14,7 @@ Do this once in the **test account** for dummy runs, then again in the **applica
 4. The log at the bottom shows a link to the CV folder. Upload the CV files there: `CV NZ.pdf`, `CV NL.pdf`, `CV AU.pdf`, `CV GULF.pdf`, `CV MY.pdf`, `CV UMUM.pdf` (used for any other country).
 5. **Deploy → New deployment → Web app**. Set **Execute as: Me** and **Who has access: Only myself**, then **Deploy**, and copy the link ending in `/exec`.
 6. Open the link on the phone in Chrome, signed in to the same account. Use **⋮ → Add to Home screen**.
-7. In **Atur**, fill in the name, WhatsApp number and **Gmail untuk melamar** (always the applicant's Gmail), then save.
+7. In **Atur**, fill in the name, one or two sentences on experience (in English, matching the CV), the WhatsApp number and **Gmail untuk melamar** (always the applicant's Gmail), then save.
 
 ## Test mode
 

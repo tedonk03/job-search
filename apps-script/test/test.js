@@ -6,7 +6,7 @@ const emp = { employers: [
   { id: 'emp-a', cc: 'nz', company: 'A', email: 'a@a.co.nz', url: 'https://a.co.nz', vacancy: false },
   { id: 'emp-b', cc: 'nz', company: 'B', email: 'A@a.co.nz', url: 'https://b.co.nz', vacancy: false }] };
 const ready = (o) => { const w = start(Object.assign({ employers: emp, jobs: { jobs: [] } }, o)); w.app.siapkan(); return w; };
-const live = (w) => w.app.simpan({ name: 'Test Chef', phone: '+62 1', account: w.me, test: false });
+const live = (w) => w.app.simpan({ name: 'Test Chef', experience: 'I cook.', phone: '+62 1', account: w.me, test: false });
 const q = (w, id, x) => { const i = w.app.muat().items.find(r => r.id === id); return Object.assign({ id, to: i.to, subject: i.subject, body: i.body, cvId: i.cv && i.cv.id }, x); };
 
 test('filter keeps only jobs open to someone abroad', () => {
@@ -33,14 +33,14 @@ test('the Indonesian chef visa is only mentioned for Indonesian kitchens', () =>
   assert.doesNotMatch(body('emp-a'), /Special Work Visa/);
 });
 test('test mode sends only to the account owner and changes nothing', () => {
-  const w = ready(); w.app.simpan({ name: 'Test Chef', phone: '', account: 'other@gmail.com', test: true });
+  const w = ready(); w.app.simpan({ name: 'Test Chef', experience: 'I cook.', phone: '', account: 'other@gmail.com', test: true });
   w.app.kirim(q(w, 'emp-a'));
   assert.deepEqual(w.sent.map(m => m.to), ['me@gmail.com']);
   assert.equal(w.app.muat().items.find(i => i.id === 'emp-a').status, 'Siap');
 });
 test('real sending is locked to the applicant account', () => {
   const w = ready();
-  assert.throws(() => w.app.simpan({ name: 'T', account: 'other@gmail.com', test: false }), /Mode uji coba/);
+  assert.throws(() => w.app.simpan({ name: 'T', experience: 'I cook.', account: 'other@gmail.com', test: false }), /Mode uji coba/);
   live(w); w.me = 'someone@gmail.com';
   assert.throws(() => w.app.kirim(q(w, 'emp-a')), /akun Google yang berbeda/);
   assert.equal(w.sent.length, 0);
