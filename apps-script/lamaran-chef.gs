@@ -60,6 +60,8 @@ const SAME_ADDRESS_DAYS = 90;                // never email one address twice wi
 const COLS = ['id', 'daftar', 'negara', 'posisi', 'perusahaan', 'lokasi', 'link', 'sumber', 'alasan', 'agen', 'jenis', 'email',
   'subjek', 'isi', 'status', 'ditambahkan', 'dikirim', 'cv', 'catatan', 'kunci'];
 const COUNTRY = { nz: 'Selandia Baru', au: 'Australia', nl: 'Belanda', ae: 'Uni Emirat Arab', qa: 'Qatar', sa: 'Arab Saudi', my: 'Malaysia', sg: 'Singapura', jp: 'Jepang' };
+const GONE = 'Tidak ada lagi di daftar';
+const HIDDEN = ['Dilewati', 'Tutup'];
 const WAITING = ['Siap', 'Gagal'];
 const AFTER = ['Terkirim', 'Dibalas', 'Wawancara', 'Diterima', 'Ditolak'];
 
@@ -194,9 +196,10 @@ function ambilLowongan() {
   return locked_(() => {
     const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet), first = settings_().first;
     found.sort((a, b) => (b.cc === first) - (a.cc === first)); // stable: best match first within each group
+    closeGone_(sheet, rows, found);
     const ids = new Set(rows.map(r => r.id)), keys = new Set(rows.map(r => r.kunci)), today = stamp_().slice(0, 10);
     const added = { siap: 0, cek: 0 }, waiting = { siap: 0, cek: 0 }, waitingFirst = { siap: 0, cek: 0 }, already = { siap: 0, cek: 0 }, add = [];
-    rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) { waiting[r.daftar]++; if (r.negara === first) waitingFirst[r.daftar]++; } if (r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
+    rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) { waiting[r.daftar]++; if (r.negara === first) waitingFirst[r.daftar]++; } if (r.status !== 'Tutup' && r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
     found.forEach(j => {
       const k = key_(j.cc, j.title, j.company, j.agent && String(j.location || '').split(',')[0]);
       if (ids.has(j.id) || keys.has(k) || already[j.list] + added[j.list] >= NEW_PER_DAY[j.list] 
@@ -205,6 +208,19 @@ function ambilLowongan() {
     });
     if (add.length) sheet.getRange(sheet.getLastRow() + 1, 1, add.length, COLS.length).setValues(add);
     return added;
+  });
+}
+// Waiting cards whose ad has left the public list are closed, and reopened if the ad comes back.
+function closeGone_(sheet, rows, found) {
+  const listed = new Set(found.map(j => j.id)), alive = new Set(found.filter(j => !j.email).map(j => j.cc));
+  rows.forEach(r => {
+    if (!/^[a-z]{2}-jb/.test(r.id) || !alive.has(r.negara)) return; // only feed jobs, and never when a country's feed is empty
+    const here = listed.has(r.id);
+    if (r.status === 'Siap' && !here) r.status = 'Tutup';
+    else if (r.status === 'Tutup' && r.catatan === GONE && here) r.status = 'Siap';
+    else return;
+    r.catatan = r.status === 'Tutup' ? GONE : '';
+    save_(sheet, r.row, { status: r.status, catatan: r.catatan });
   });
 }
 function line_(j, key) {
@@ -232,7 +248,7 @@ function muat() {
   return JSON.stringify({
     first: s.first, filter: filter === 'semua' ? '' : filter || s.first, countries: COUNTRY, test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
     sheet: book_().getUrl(), folder: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER')).getUrl(),
-    items: rows.filter(r => r.status !== 'Dilewati').map(r => {
+    items: rows.filter(r => HIDDEN.indexOf(r.status) < 0).map(r => {
       const cv = cvFor_(all, r.negara), d = textOf_(r, s);
       return { id: r.id, list: r.daftar, cc: r.negara, country: COUNTRY[r.negara] || r.negara, title: r.posisi, company: r.perusahaan, location: r.lokasi, url: r.link, source: r.sumber,
         why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: d.subject, body: d.body, status: r.status, sent: r.dikirim, days: r.dikirim ? Math.floor(daysSince_(r.dikirim)) : 0, usedCv: r.cv, note: r.catatan,
@@ -287,11 +303,11 @@ function kirim(q) {
   });
 }
 function tandai(id, status) {
-  if (['Dilewati', 'Siap', 'Terkirim', 'Dibalas', 'Wawancara', 'Diterima', 'Ditolak'].indexOf(status) < 0) throw new Error('Status tidak dikenal.');
+  if (['Dilewati', 'Tutup', 'Siap', 'Terkirim', 'Dibalas', 'Wawancara', 'Diterima', 'Ditolak'].indexOf(status) < 0) throw new Error('Status tidak dikenal.');
   return locked_(() => {
     const sheet = book_().getSheetByName('Lamaran'), { all, r } = find_(sheet, id), c = { status };
-    if (status === 'Siap' && r.status !== 'Dilewati') throw new Error('Lamaran ini sudah diproses.');
-    if (status === 'Dilewati' && WAITING.indexOf(r.status) < 0) throw new Error('Lamaran ini sudah diproses.');
+    if (status === 'Siap' && HIDDEN.indexOf(r.status) < 0) throw new Error('Lamaran ini sudah diproses.');
+    if (HIDDEN.indexOf(status) >= 0 && WAITING.indexOf(r.status) < 0) throw new Error('Lamaran ini sudah diproses.');
     if (status === 'Terkirim' && WAITING.indexOf(r.status) >= 0) { // applied on the employer's own website
       const cv = cvFor_(cvs_(), r.negara); c.dikirim = stamp_(); c.catatan = 'Lewat situs'; c.cv = cv ? cv.name : ''; c.email = '';
     }
@@ -390,7 +406,7 @@ const PAGE = [
 " '<label>Kepada<input class=\"to\" type=\"email\" autocapitalize=\"off\" placeholder=\"email dari iklan, kalau ada\" value=\"'+esc(x.to)+'\"></label><label>Judul<input class=\"su\" value=\"'+esc(x.subject)+'\"></label><label>Isi email<textarea class=\"bo\">'+esc(x.body)+'</textarea></label>'+",
 " '<details><summary>Arti email ini</summary><p class=\"small\">'+(x.kind==='tanya'?'Saya chef dimsum dari Indonesia dan sangat tertarik bekerja di restoran ini. Apakah ada lowongan sekarang atau nanti? Saya terbuka untuk posisi chef penuh waktu apa pun.':'Saya melamar posisi ini dan sangat tertarik.')+' Lalu pengalaman kerja Anda. CV terlampir, dan saya siap bicara lewat video atau WhatsApp. Terakhir soal visa: saya tinggal di Indonesia, bersedia pindah, dan perlu visa kerja yang didukung perusahaan.</p></details>'+",
 " (byMail?'':'<div class=\"row\"><button class=\"btn\" data-a=\"copy\">Salin teks</button><button class=\"btn\" data-a=\"send\"'+(x.cv&&D.ready?'':' disabled')+'>'+(D.test?'Kirim uji coba':'Kirim email')+'</button></div>')+'</details>'+",
-" '<div class=\"row\"><button class=\"btn\" data-a=\"skip\">Lewati</button>'+(byMail?'<button class=\"btn main wide\" data-a=\"send\"'+(x.cv&&D.ready?'':' disabled')+'>'+(D.test?'Kirim uji coba':'Setujui &amp; kirim')+'</button>':'<button class=\"btn main wide\" data-a=\"done\">Sudah saya lamar</button>')+'</div></article>'}",
+" '<div class=\"row\"><button class=\"btn\" data-a=\"skip\">Lewati</button>'+(byMail?'':'<button class=\"btn\" data-a=\"shut\">Sudah tutup</button></div><div class=\"row\">')+(byMail?'<button class=\"btn main wide\" data-a=\"send\"'+(x.cv&&D.ready?'':' disabled')+'>'+(D.test?'Kirim uji coba':'Setujui &amp; kirim')+'</button>':'<button class=\"btn main wide\" data-a=\"done\">Sudah saya lamar</button>')+'</div></article>'}",
 "function history_(){const A=D.items.filter(x=>!open_(x)),L=A.filter(inC).sort((a,b)=>b.sent.localeCompare(a.sent));",
 " return chips(A)+'<p class=\"meta\">'+L.length+' lamaran. <a target=\"_blank\" rel=\"noopener\" href=\"'+link(D.sheet)+'\">Buka Google Sheet</a></p>'+(L.length?L.map(x=>'<article class=\"card\" data-id=\"'+esc(x.id)+'\"><h2>'+code(x)+esc(x.title)+'</h2><p>'+esc(x.company)+', '+esc(x.country)+'</p><p class=\"meta\">'+",
 " (x.status==='Mengirim'?'Belum pasti terkirim. Cek folder Terkirim di Gmail, lalu ubah statusnya.':esc(x.sent)+' · '+(x.to?esc(x.to):'lewat situs')+(x.usedCv?' · '+esc(x.usedCv):''))+'</p>'+(x.status==='Terkirim'&&x.days>=14?'<p class=\"why\">Sudah '+x.days+' hari belum ada balasan.</p>':'')+",
@@ -408,7 +424,8 @@ const PAGE = [
 "  const undo=()=>{clearTimeout(pending);pending=null;c.querySelectorAll('button,input,textarea').forEach(i=>i.disabled=false);$('#toast').hidden=true};",
 "  toast('Mengirim ke '+(D.test?'email Anda sendiri':q.to)+' dalam 5 detik…','Batal',undo);",
 "  pending=setTimeout(async()=>{toast('Mengirim…');try{const r=await call('kirim',q);pending=null;if(r.test){undo();toast('Uji coba terkirim ke email Anda. Periksa isinya dan CV-nya.')}else{toast('Terkirim ke '+q.to+'.');await load()}}catch(err){undo();fail(err)}},5000);return}",
-" b.disabled=true;try{await call('tandai',x.id,a==='skip'?'Dilewati':'Terkirim');if(a==='skip'){toast('Dilewati.','Batal',async()=>{$('#toast').hidden=true;try{await call('tandai',x.id,'Siap');await load()}catch(e){fail(e)}});const el=$('#toast');tt=setTimeout(()=>el.hidden=true,6000)}else toast('Dicatat di Riwayat.');x.status=a==='skip'?'Dilewati':'Terkirim';D.items=D.items.filter(i=>i.status!=='Dilewati');c.remove();if(a==='done')await load()}catch(err){b.disabled=false;fail(err)}};",
+" b.disabled=true;const st={skip:'Dilewati',shut:'Tutup',done:'Terkirim'}[a],hide=a!=='done';",
+" try{await call('tandai',x.id,st);if(hide){toast(a==='shut'?'Ditandai sudah tutup.':'Dilewati.','Batal',async()=>{$('#toast').hidden=true;try{await call('tandai',x.id,'Siap');await load()}catch(e){fail(e)}});const el=$('#toast');tt=setTimeout(()=>el.hidden=true,6000);D.items=D.items.filter(i=>i!==x);draw()}else{toast('Dicatat di Riwayat.');await load()}}catch(err){b.disabled=false;fail(err)}};",
 "const F={to:'to',su:'subject',bo:'body'};m.addEventListener('input',e=>{const k=F[e.target.className],c=e.target.closest('.card');if(!k||!c)return;const x=D.items.find(i=>i.id===c.dataset.id);x[k]=e.target.value;(E[x.id]=E[x.id]||{})[k]=e.target.value});",
 "m.onchange=async e=>{if(!e.target.matches('[data-s]'))return;try{await call('tandai',e.target.closest('.card').dataset.id,e.target.value);toast('Status disimpan.');await load()}catch(err){fail(err);load()}};",
 "m.onsubmit=async e=>{e.preventDefault();const f=e.target,o=Object.fromEntries(new FormData(f)),b=f.querySelector('button');b.disabled=true;try{if(f.id==='f1'){o.test=f.test.checked;await call('simpan',o);toast('Disimpan.')}else{await call('tambah',o);tab='siap';toast('Ditambahkan ke tab Siap.')}await load()}catch(err){b.disabled=false;fail(err)}};",

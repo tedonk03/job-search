@@ -7,6 +7,8 @@ const SAME_ADDRESS_DAYS = 90;                // never email one address twice wi
 const COLS = ['id', 'daftar', 'negara', 'posisi', 'perusahaan', 'lokasi', 'link', 'sumber', 'alasan', 'agen', 'jenis', 'email',
   'subjek', 'isi', 'status', 'ditambahkan', 'dikirim', 'cv', 'catatan', 'kunci'];
 const COUNTRY = { nz: 'Selandia Baru', au: 'Australia', nl: 'Belanda', ae: 'Uni Emirat Arab', qa: 'Qatar', sa: 'Arab Saudi', my: 'Malaysia', sg: 'Singapura', jp: 'Jepang' };
+const GONE = 'Tidak ada lagi di daftar';
+const HIDDEN = ['Dilewati', 'Tutup'];
 const WAITING = ['Siap', 'Gagal'];
 const AFTER = ['Terkirim', 'Dibalas', 'Wawancara', 'Diterima', 'Ditolak'];
 
@@ -141,9 +143,10 @@ function ambilLowongan() {
   return locked_(() => {
     const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet), first = settings_().first;
     found.sort((a, b) => (b.cc === first) - (a.cc === first)); // stable: best match first within each group
+    closeGone_(sheet, rows, found);
     const ids = new Set(rows.map(r => r.id)), keys = new Set(rows.map(r => r.kunci)), today = stamp_().slice(0, 10);
     const added = { siap: 0, cek: 0 }, waiting = { siap: 0, cek: 0 }, waitingFirst = { siap: 0, cek: 0 }, already = { siap: 0, cek: 0 }, add = [];
-    rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) { waiting[r.daftar]++; if (r.negara === first) waitingFirst[r.daftar]++; } if (r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
+    rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) { waiting[r.daftar]++; if (r.negara === first) waitingFirst[r.daftar]++; } if (r.status !== 'Tutup' && r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
     found.forEach(j => {
       const k = key_(j.cc, j.title, j.company, j.agent && String(j.location || '').split(',')[0]);
       if (ids.has(j.id) || keys.has(k) || already[j.list] + added[j.list] >= NEW_PER_DAY[j.list] 
@@ -152,6 +155,19 @@ function ambilLowongan() {
     });
     if (add.length) sheet.getRange(sheet.getLastRow() + 1, 1, add.length, COLS.length).setValues(add);
     return added;
+  });
+}
+// Waiting cards whose ad has left the public list are closed, and reopened if the ad comes back.
+function closeGone_(sheet, rows, found) {
+  const listed = new Set(found.map(j => j.id)), alive = new Set(found.filter(j => !j.email).map(j => j.cc));
+  rows.forEach(r => {
+    if (!/^[a-z]{2}-jb/.test(r.id) || !alive.has(r.negara)) return; // only feed jobs, and never when a country's feed is empty
+    const here = listed.has(r.id);
+    if (r.status === 'Siap' && !here) r.status = 'Tutup';
+    else if (r.status === 'Tutup' && r.catatan === GONE && here) r.status = 'Siap';
+    else return;
+    r.catatan = r.status === 'Tutup' ? GONE : '';
+    save_(sheet, r.row, { status: r.status, catatan: r.catatan });
   });
 }
 function line_(j, key) {
@@ -179,7 +195,7 @@ function muat() {
   return JSON.stringify({
     first: s.first, filter: filter === 'semua' ? '' : filter || s.first, countries: COUNTRY, test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
     sheet: book_().getUrl(), folder: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER')).getUrl(),
-    items: rows.filter(r => r.status !== 'Dilewati').map(r => {
+    items: rows.filter(r => HIDDEN.indexOf(r.status) < 0).map(r => {
       const cv = cvFor_(all, r.negara), d = textOf_(r, s);
       return { id: r.id, list: r.daftar, cc: r.negara, country: COUNTRY[r.negara] || r.negara, title: r.posisi, company: r.perusahaan, location: r.lokasi, url: r.link, source: r.sumber,
         why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: d.subject, body: d.body, status: r.status, sent: r.dikirim, days: r.dikirim ? Math.floor(daysSince_(r.dikirim)) : 0, usedCv: r.cv, note: r.catatan,
@@ -234,11 +250,11 @@ function kirim(q) {
   });
 }
 function tandai(id, status) {
-  if (['Dilewati', 'Siap', 'Terkirim', 'Dibalas', 'Wawancara', 'Diterima', 'Ditolak'].indexOf(status) < 0) throw new Error('Status tidak dikenal.');
+  if (['Dilewati', 'Tutup', 'Siap', 'Terkirim', 'Dibalas', 'Wawancara', 'Diterima', 'Ditolak'].indexOf(status) < 0) throw new Error('Status tidak dikenal.');
   return locked_(() => {
     const sheet = book_().getSheetByName('Lamaran'), { all, r } = find_(sheet, id), c = { status };
-    if (status === 'Siap' && r.status !== 'Dilewati') throw new Error('Lamaran ini sudah diproses.');
-    if (status === 'Dilewati' && WAITING.indexOf(r.status) < 0) throw new Error('Lamaran ini sudah diproses.');
+    if (status === 'Siap' && HIDDEN.indexOf(r.status) < 0) throw new Error('Lamaran ini sudah diproses.');
+    if (HIDDEN.indexOf(status) >= 0 && WAITING.indexOf(r.status) < 0) throw new Error('Lamaran ini sudah diproses.');
     if (status === 'Terkirim' && WAITING.indexOf(r.status) >= 0) { // applied on the employer's own website
       const cv = cvFor_(cvs_(), r.negara); c.dikirim = stamp_(); c.catatan = 'Lewat situs'; c.cv = cv ? cv.name : ''; c.email = '';
     }

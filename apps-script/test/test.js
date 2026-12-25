@@ -100,3 +100,13 @@ test('the main country comes in first and is not blocked by others; the filter i
   assert.equal(w.state().first, 'nz');
   w.app.simpan({ name: 'T', experience: 'x', account: '', test: true, first: 'nl' }); assert.equal(w.state().first, 'nl');
 });
+test('cards close when their ad leaves the list, reopen if it returns, and never on an empty feed', () => {
+  const a = job({ id: 'nz-jb1', title: 'Chef A' }), b = job({ id: 'nz-jb2', title: 'Chef B' }), feed = { jobs: [a, b] };
+  const w = ready({ jobs: feed }), ids = () => w.state().items.map(i => i.id).filter(i => /jb/.test(i)).join();
+  assert.equal(ids(), 'nz-jb1,nz-jb2');
+  feed.jobs = [b]; w.app.ambilLowongan(); assert.equal(ids(), 'nz-jb2');
+  feed.jobs = [a, b]; w.app.ambilLowongan(); assert.equal(ids(), 'nz-jb1,nz-jb2');
+  feed.jobs = []; w.app.ambilLowongan(); assert.equal(ids(), 'nz-jb1,nz-jb2');
+  w.app.tandai('nz-jb1', 'Tutup'); feed.jobs = [a, b]; w.app.ambilLowongan(); assert.equal(ids(), 'nz-jb2');
+  w.app.tandai('nz-jb1', 'Siap'); assert.equal(ids(), 'nz-jb1,nz-jb2');
+});

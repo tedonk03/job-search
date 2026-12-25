@@ -4,7 +4,7 @@ A free daily list of dimsum and Chinese chef jobs in New Zealand, Australia, the
 
 Every day at 06:00 Jakarta time, GitHub Actions:
 1. collects new jobs from the Careerjet job search API (Adzuna optional) (`scripts/collect.py`),
-2. saves them to `docs/jobs.json`,
+2. saves them to `docs/jobs.json`, dropping ads that Jooble has not returned for 3 days or that are older than 45 days,
 3. publishes the dashboard in `docs/` to GitHub Pages,
 4. sends the new jobs to WhatsApp through CallMeBot (optional).
 
