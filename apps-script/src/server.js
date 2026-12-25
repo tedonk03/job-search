@@ -22,7 +22,7 @@ function siapkan() {
       ['Isian', 'Nilai', 'Keterangan'],
       ['Nama lengkap', '', 'Sama seperti di paspor. Wajib.'],
       ['WhatsApp', '', "Dengan kode negara, contoh: '+62 812 0000 0000"],
-      ['Pengalaman', '', 'Satu atau dua kalimat bahasa Inggris. Harus sama dengan CV. Wajib.'],
+      ['Pengalaman', '', 'Satu paragraf bahasa Inggris. Harus sama dengan CV. Wajib.'],
       ['Gmail untuk melamar', '', 'Email ke restoran hanya bisa dikirim dari akun ini.'],
       ['Mode uji coba', 'YA', 'YA = email hanya dikirim ke diri sendiri. TIDAK = dikirim ke restoran.'],
       ['Maksimal kirim per hari', 15, '']]);
@@ -83,23 +83,37 @@ function cvs_() {
 const cvCode_ = cc => (GULF_CC.indexOf(cc) >= 0 ? 'GULF' : String(cc).toUpperCase());
 const cvFor_ = (all, cc) => all[cvCode_(cc)] || all.UMUM || null;
 
-// ---------- Email drafts ----------
+// ---------- Email drafts: interest first, then experience, visa last ----------
+// Drafts are written when the page loads, so better wording or new details reach every unsent one.
+// The Sheet holds an email's text only once it was sent, failed, or was typed there by hand.
+const PLACE = { nz: 'New Zealand', nl: 'the Netherlands', au: 'Australia', ae: 'the UAE', qa: 'Qatar', sa: 'Saudi Arabia', my: 'Malaysia', sg: 'Singapore', jp: 'Japan' };
+const VISA = {
+  nz: 'an Accredited Employer Work Visa (AEWV)', nl: 'a combined residence and work permit (GVVA)',
+  au: 'a Skills in Demand visa (subclass 482)', my: 'a foreign worker permit', sg: 'an S Pass',
+};
 function draft_(j, s) {
-  const visa = {
-    nz: (INDONESIAN.test(j.title + ' ' + j.company) ? 'the Indonesia Special Work Visa (Indonesian chef) or ' : '') + 'an Accredited Employer Work Visa (AEWV)', nl: 'a combined residence and work permit (GVVA)',
-    au: 'a Skills in Demand visa (subclass 482)', my: 'a foreign worker permit', sg: 'an S Pass',
-  }[j.cc] || 'an employment visa';
-  const role = j.title || 'Dim Sum Chef';
-  const open = j.vacancy === false
-    ? `I am a dim sum chef from Indonesia. I am writing to ask if ${j.company} has, or expects to have, an opening in the kitchen. I am open to any full-time chef position.`
-    : `I would like to apply for the ${role} position at ${j.agent ? 'the restaurant you are recruiting for' : j.company}.`;
+  const role = String(j.title || 'Chef').split(/\s+\|\s+/)[0].trim(), company = String(j.company).replace(/^careers at /i, '');
+  const named = !j.agent && !/^unknown employer$/i.test(company), open = j.vacancy !== false;
+  const asian = /^emp-/.test(j.id) || ASIAN.test(role + ' ' + company);
+  const visa = (j.cc === 'nz' && INDONESIAN.test(role + ' ' + company) ? 'the Indonesia Special Work Visa (Indonesian chef) or ' : '') + (VISA[j.cc] || 'an employment visa');
+  const interest = open
+    ? `I am writing to apply for the ${role} position${named ? ' at ' + company : ' you advertised'}. I am very interested in this role, and I would love to `
+      + (asian ? 'bring my dim sum and Chinese cuisine experience to your kitchen.' : 'bring my kitchen experience to your team.')
+    : `I am a dim sum chef from Indonesia, and I am very interested in working at ${company}. I would love to bring my experience to your kitchen, and I would like to ask if you have an opening now or in the near future. I am open to any full-time chef position.`;
   return {
-    subject: (j.vacancy === false ? 'Dim sum chef looking for a position' : `Application: ${role}`) + (s.name ? ` - ${s.name}` : ''),
-    body: ['Dear Hiring Manager,', open, s.experience,
-      `I currently live in Indonesia and do not have a work visa yet. I would need an employer who can support ${visa}. Could you please tell me if this is possible?`,
-      'My CV is attached. I would be glad to do a video interview.',
-      'Thank you for your time.', ['Kind regards,', s.name, s.phone && `WhatsApp: ${s.phone}`].filter(Boolean).join('\n')].filter(Boolean).join('\n\n'),
+    subject: (open ? `Application for ${role}` : 'Dim sum chef interested in joining your team') + (s.name ? ` - ${s.name}` : ''),
+    body: [named ? `Dear ${company} team,` : 'Dear Hiring Manager,', interest, s.experience,
+      asian || !open ? '' : 'My background is in dim sum and Chinese cuisine, and I am keen to learn your menu and your way of working.',
+      'I have attached my CV with more details. I would welcome the chance to talk with you by video call or WhatsApp.',
+      `I currently live in Indonesia and I am willing to relocate to ${PLACE[j.cc]}. To work there, I would need ${visa} supported by the employer. `
+        + (/^Iklan menyebut sponsor/.test(j.why || '') ? 'I saw that your advertisement mentions visa sponsorship, and I would be happy to send any documents you need.' : 'If this is something you can support, I would be very happy to hear from you.'),
+      'Thank you for your time and consideration.', ['Kind regards,', s.name, s.phone && `WhatsApp: ${s.phone}`].filter(Boolean).join('\n')].filter(Boolean).join('\n\n'),
   };
+}
+const OLD_DRAFT = /I would need an employer who can support .* Could you please tell me if this is possible\?/; // saved by the first version
+function textOf_(r, s) {
+  if (r.isi && !(r.status === 'Siap' && OLD_DRAFT.test(r.isi))) return { subject: r.subjek, body: r.isi };
+  return draft_({ id: r.id, cc: r.negara, title: r.posisi, company: r.perusahaan, agent: r.agen === 'YA', vacancy: r.jenis !== 'tanya', why: r.alasan }, s);
 }
 
 // ---------- Daily import ----------
@@ -124,23 +138,22 @@ function candidates_() {
 function ambilLowongan() {
   const found = candidates_();
   return locked_(() => {
-    const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet), s = settings_();
+    const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet);
     const ids = new Set(rows.map(r => r.id)), keys = new Set(rows.map(r => r.kunci)), today = stamp_().slice(0, 10);
     const added = { siap: 0, cek: 0 }, waiting = { siap: 0, cek: 0 }, already = { siap: 0, cek: 0 }, add = [];
     rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) waiting[r.daftar]++; if (r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
     found.forEach(j => {
       const k = key_(j.cc, j.title, j.company, j.agent && String(j.location || '').split(',')[0]);
       if (ids.has(j.id) || keys.has(k) || already[j.list] + added[j.list] >= NEW_PER_DAY[j.list] || waiting[j.list] + added[j.list] >= MAX_WAITING[j.list]) return;
-      ids.add(j.id); keys.add(k); added[j.list]++; add.push(line_(j, s, k));
+      ids.add(j.id); keys.add(k); added[j.list]++; add.push(line_(j, k));
     });
     if (add.length) sheet.getRange(sheet.getLastRow() + 1, 1, add.length, COLS.length).setValues(add);
     return added;
   });
 }
-function line_(j, s, key) {
-  const d = draft_(j, s);
+function line_(j, key) {
   const o = { id: j.id, daftar: j.list, negara: j.cc, posisi: j.title, perusahaan: j.company, lokasi: j.location, link: j.url, sumber: j.source, alasan: j.why,
-    agen: j.agent ? 'YA' : '', jenis: j.vacancy === false ? 'tanya' : 'lamar', email: j.email, subjek: d.subject, isi: d.body, status: 'Siap', ditambahkan: stamp_(), kunci: key };
+    agen: j.agent ? 'YA' : '', jenis: j.vacancy === false ? 'tanya' : 'lamar', email: j.email, status: 'Siap', ditambahkan: stamp_(), kunci: key };
   return COLS.map(c => text_(o[c]));
 }
 function setiapPagi() {
@@ -163,9 +176,9 @@ function muat() {
     test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
     sheet: book_().getUrl(), folder: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER')).getUrl(),
     items: rows.filter(r => r.status !== 'Dilewati').map(r => {
-      const cv = cvFor_(all, r.negara);
+      const cv = cvFor_(all, r.negara), d = textOf_(r, s);
       return { id: r.id, list: r.daftar, cc: r.negara, country: COUNTRY[r.negara] || r.negara, title: r.posisi, company: r.perusahaan, location: r.lokasi, url: r.link, source: r.sumber,
-        why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: r.subjek, body: r.isi, status: r.status, sent: r.dikirim, days: r.dikirim ? Math.floor(daysSince_(r.dikirim)) : 0, usedCv: r.cv, note: r.catatan,
+        why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: d.subject, body: d.body, status: r.status, sent: r.dikirim, days: r.dikirim ? Math.floor(daysSince_(r.dikirim)) : 0, usedCv: r.cv, note: r.catatan,
         cv: cv && { id: cv.id, name: cv.name, url: cv.url } };
     }),
   });
@@ -232,11 +245,10 @@ function tambah(q) {
     const sheet = book_().getSheetByName('Lamaran'), k = key_(cc, title, company);
     if (rows_(sheet).some(r => r.kunci === k)) throw new Error('Lowongan ini sudah ada di daftar.');
     const j = { id: 'own-' + Utilities.getUuid(), cc, title, company, location: '', url, source: 'Ditambah sendiri', email: mail_(q.email), list: 'siap', agent: false, why: 'Ditambah sendiri. Pastikan iklan menerima pelamar dari luar negeri.' };
-    sheet.getRange(sheet.getLastRow() + 1, 1, 1, COLS.length).setValues([line_(j, settings_(), k)]);
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, COLS.length).setValues([line_(j, k)]);
     return true;
   });
 }
-// Name, phone and experience go into every draft that is still waiting; edited text of sent mail is untouched.
 function simpan(q) {
   const name = String(q.name || '').trim(), phone = String(q.phone || '').trim();
   const account = mail_(q.account), me = mail_(Session.getEffectiveUser().getEmail());
@@ -247,12 +259,6 @@ function simpan(q) {
     const c = book_().getSheetByName('Pengaturan'), v = c.getDataRange().getValues();
     const set = { 'Nama lengkap': name, WhatsApp: phone, Pengalaman: experience, 'Gmail untuk melamar': account, 'Mode uji coba': q.test ? 'YA' : 'TIDAK' };
     v.forEach((r, i) => { if (set[r[0]] !== undefined) c.getRange(i + 1, 2).setValue(text_(set[r[0]])); });
-    SpreadsheetApp.flush();
-    const sheet = book_().getSheetByName('Lamaran'), s = settings_();
-    rows_(sheet).filter(r => WAITING.indexOf(r.status) >= 0).forEach(r => {
-      const d = draft_({ cc: r.negara, title: r.posisi, company: r.perusahaan, agent: r.agen === 'YA', vacancy: r.jenis !== 'tanya' }, s);
-      save_(sheet, r.row, { subjek: d.subject, isi: d.body });
-    });
     return true;
   });
 }

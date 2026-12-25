@@ -75,3 +75,16 @@ test('a failed send can be retried; import is idempotent and formula-safe', () =
   w.failMail = true; assert.throws(() => w.app.kirim(q(w, 'emp-a')), /gagal/);
   w.failMail = false; w.app.kirim(q(w, 'emp-a')); assert.equal(w.sent.length, 1);
 });
+test('drafts: interest, then experience, visa last; old drafts are refreshed, hand-typed ones kept', () => {
+  const w = ready({ jobs: { jobs: [job({ title: 'Sous Chef | Visa Sponsorship', company: 'Unknown employer' })] } }); live(w);
+  const get = id => w.state().items.find(i => i.id === id), at = (b, t) => { const i = b.indexOf(t); assert.ok(i >= 0, t); return i; };
+  const b = get('nz-1').body;
+  assert.ok(at(b, 'very interested') < at(b, 'I cook.') && at(b, 'I cook.') < at(b, 'AEWV'));
+  assert.match(b, /^Dear Hiring Manager,\n\nI am writing to apply for the Sous Chef position you advertised\./);
+  assert.match(b, /advertisement mentions visa sponsorship/);
+  assert.match(get('emp-a').body, /^Dear A team,/);
+  const d = w.sheets.Lamaran.d, col = d[0].indexOf('isi'), row = id => d.find(r => r[0] === id);
+  row('emp-a')[col] = 'Dear Hiring Manager,\n\nI would need an employer who can support X. Could you please tell me if this is possible?';
+  row('emp-b')[col] = 'My own text';
+  assert.match(get('emp-a').body, /^Dear A team,/); assert.equal(get('emp-b').body, 'My own text');
+});
