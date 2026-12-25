@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Lamaran Chef</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe4,#16140f);--ink:light-dark(#1d1a14,#f1ece1);--mute:light-dark(#62594b,#b0a796);--line:light-dark(#d9cfbb,#3a352b);--card:light-dark(#fffaf0,#201d17);--red:#c22d24;--ok:light-dark(#1f7044,#6fd39b);--warn:light-dark(#8a5a00,#f0b63c)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding-bottom:90px}
+main,header>div{max-width:680px;margin:0 auto;padding:0 14px}header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:2}
+h1{font-size:20px;margin:0;padding:12px 0 0}h2{font-size:19px;line-height:1.25;margin:0}p{margin:6px 0}a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+nav{display:flex}nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:10px 2px;min-height:48px;font-size:15px;white-space:nowrap}nav button[aria-selected=true]{color:var(--ink);border-color:var(--red);font-weight:700}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.meta,.small{color:var(--mute);font-size:14px}.why{font-size:14px;padding-left:10px;border-left:3px solid var(--warn)}.why.good{border-color:var(--ok)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;border-radius:6px;border:1px solid var(--line);background:none;font-weight:600;text-decoration:none;text-align:center}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}.btn:disabled{opacity:.45;cursor:default}.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}.row>.wide{flex:2}
+label{display:block;font-size:14px;color:var(--mute);margin-top:10px}input,textarea,select{display:block;width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px;color:var(--ink)}textarea{min-height:300px;field-sizing:content;line-height:1.45}
+input[type=checkbox]{display:inline-block;width:22px;height:22px;vertical-align:middle;margin-right:8px}
+details{margin-top:10px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}
+.note{padding:12px 14px;border-radius:8px;border:1px solid var(--warn);margin:14px 0;font-size:15px}
+#toast{position:fixed;left:14px;right:14px;bottom:14px;max-width:652px;margin:auto;background:#1f1d19;color:#fff;border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:5}#toast[hidden]{display:none}#toast button{background:#fff;color:#111;border:0;border-radius:6px;min-height:44px;padding:8px 16px;font-weight:700}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+</style></head><body>
+<header><div><h1>Lamaran Chef</h1><nav role="tablist">
+<button role="tab" data-t="siap" aria-selected="true">Siap</button><button role="tab" data-t="cek" aria-selected="false">Cek dulu</button><button role="tab" data-t="riwayat" aria-selected="false">Riwayat</button><button role="tab" data-t="atur" aria-selected="false">Atur</button>
+</nav></div></header><main id="m"><p class="meta">Memuat…</p></main><div id="toast" role="status" hidden></div>
+<script>
+let D=null,tab='siap',pending=null;const $=s=>document.querySelector(s),m=$('#m');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),link=u=>/^https?:\/\//i.test(u||'')?esc(u):'';
+const call=(f,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[f](...a));
+let tt;function toast(t,btn,fn){clearTimeout(tt);const e=$('#toast');e.hidden=false;e.innerHTML='<span></span>';e.firstChild.textContent=t;if(btn){const b=document.createElement('button');b.textContent=btn;b.onclick=fn;e.append(b)}else tt=setTimeout(()=>e.hidden=true,6000)}
+const fail=e=>toast((e&&e.message||'Ada masalah. Coba lagi.').replace(/^(Exception|Error): /,''));
+async function load(){D=await call('muat');draw()}
+const open_=x=>['Siap','Gagal'].includes(x.status);
+function draw(){
+ document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.t;b.setAttribute('aria-selected',t===tab);const n=D.items.filter(x=>open_(x)&&x.list===t).length;if(t==='siap')b.textContent='Siap ('+n+')';if(t==='cek')b.textContent='Cek dulu ('+n+')'});
+ let h='';
+ if(!D.ready)h+='<div class="note"><b>Isi nama lengkap dulu</b> di tab Atur. Nama ini dipakai di semua email.</div>';
+ else if(D.test&&(tab==='siap'||tab==='cek'))h+='<div class="note"><b>Mode uji coba aktif.</b> Email hanya terkirim ke '+esc(D.me)+', bukan ke restoran.</div>';
+ if(tab==='atur')h+=settings();
+ else if(tab==='riwayat')h+=history_();
+ else{const L=D.items.filter(x=>open_(x)&&x.list===tab).sort((a,b)=>!!b.to-!!a.to);
+  h+='<p class="meta">'+(tab==='siap'?'Terkirim lewat email hari ini: '+D.sentToday+' dari '+D.max+'.':'Iklan ini belum jelas memberi sponsor visa. Baca iklannya dulu sebelum melamar.')+'</p>';
+  h+=L.length?L.map(card).join(''):'<p>Tidak ada yang menunggu. Lowongan baru masuk setiap pagi.</p>'}
+ m.innerHTML=h}
+function card(x){const byMail=!!x.to;
+ const cv=x.cv?'<a class="btn" target="_blank" rel="noopener" href="'+link(x.cv.url)+'">Lihat '+esc(x.cv.name.replace(/\.\w+$/,''))+'</a>':'<span class="why">CV untuk '+esc(x.country)+' belum ada. Taruh file di folder CV.</span>';
+ const ad=link(x.url)?'<a class="btn" target="_blank" rel="noopener" href="'+link(x.url)+'">'+(x.kind==='tanya'?'Lihat situs restoran':'Lihat lowongan')+'</a>':'';
+ return '<article class="card" data-id="'+esc(x.id)+'"><h2>'+esc(x.title)+'</h2><p>'+esc(x.company)+'</p><p class="meta">'+esc([x.location,x.country].filter(Boolean).join(', '))+(byMail?'':' · lamar di situs')+'</p>'+
+ '<p class="why'+(/^Iklan menyebut sponsor visa/.test(x.why)?' good':'')+'">'+esc(x.why)+'</p>'+(x.agent?'<p class="why">Ini agen, bukan restorannya. Tanya nama restorannya dan jangan pernah membayar.</p>':'')+
+ (x.note?'<p class="why">'+esc(x.note)+'</p>':'')+'<div class="row">'+ad+cv+'</div>'+
+ (x.cc==='nz'?'<p class="small"><a target="_blank" rel="noopener" href="https://immigration.govt.nz/work/requirements-for-work-visas/approved-employers/accredited-employer-list">Cek akreditasi perusahaan di Immigration NZ</a></p>':'')+
+ '<details'+(byMail?' open':'')+'><summary>'+(byMail?'Email yang akan dikirim':'Teks lamaran, atau kirim lewat email')+'</summary>'+
+ '<label>Kepada<input class="to" type="email" autocapitalize="off" placeholder="email dari iklan, kalau ada" value="'+esc(x.to)+'"></label><label>Judul<input class="su" value="'+esc(x.subject)+'"></label><label>Isi email<textarea class="bo">'+esc(x.body)+'</textarea></label>'+
+ '<details><summary>Arti email ini</summary><p class="small">'+(x.kind==='tanya'?'Saya chef dimsum dari Indonesia dan bertanya apakah ada posisi di dapur.':'Saya ingin melamar posisi ini.')+' Lalu pengalaman kerja Anda. Saya tinggal di Indonesia, belum punya visa kerja, dan perlu perusahaan yang bisa mendukung visa. Apakah bisa? CV terlampir. Saya siap wawancara video.</p></details>'+
+ (byMail?'':'<div class="row"><button class="btn" data-a="copy">Salin teks</button><button class="btn" data-a="send"'+(x.cv&&D.ready?'':' disabled')+'>Kirim email</button></div>')+'</details>'+
+ '<div class="row"><button class="btn" data-a="skip">Lewati</button>'+(byMail?'<button class="btn main wide" data-a="send"'+(x.cv&&D.ready?'':' disabled')+'>Setujui &amp; kirim</button>':'<button class="btn main wide" data-a="done">Sudah saya lamar</button>')+'</div></article>'}
+function history_(){const L=D.items.filter(x=>!open_(x)).sort((a,b)=>b.sent.localeCompare(a.sent));
+ return '<p class="meta">'+L.length+' lamaran. <a target="_blank" rel="noopener" href="'+link(D.sheet)+'">Buka Google Sheet</a></p>'+(L.length?L.map(x=>'<article class="card" data-id="'+esc(x.id)+'"><h2>'+esc(x.title)+'</h2><p>'+esc(x.company)+', '+esc(x.country)+'</p><p class="meta">'+
+ (x.status==='Mengirim'?'Belum pasti terkirim. Cek folder Terkirim di Gmail, lalu ubah statusnya.':esc(x.sent)+' · '+(x.to?esc(x.to):'lewat situs')+(x.usedCv?' · '+esc(x.usedCv):''))+'</p>'+(x.status==='Terkirim'&&x.days>=14?'<p class="why">Sudah '+x.days+' hari belum ada balasan.</p>':'')+
+ (link(x.url)?'<p class="small"><a target="_blank" rel="noopener" href="'+link(x.url)+'">Lihat lowongan</a></p>':'')+'<label>Status<select data-s>'+(x.status==='Mengirim'?'<option>Mengirim</option>':'')+['Terkirim','Dibalas','Wawancara','Diterima','Ditolak'].map(s=>'<option'+(s===x.status?' selected':'')+'>'+s+'</option>').join('')+'</select></label></article>').join(''):'<p>Belum ada lamaran terkirim.</p>')}
+function settings(){return '<form class="card" id="f1"><h2>Data untuk email</h2><label>Nama lengkap (sesuai paspor)<input name="name" value="'+esc(D.name)+'" required></label><label>WhatsApp dengan kode negara<input name="phone" type="tel" placeholder="+62 812 …" value="'+esc(D.phone)+'"></label><label>Gmail untuk melamar<input name="account" type="email" value="'+esc(D.account)+'"></label><p class="small">Halaman ini berjalan di '+esc(D.me)+'. Email ke restoran hanya bisa dikirim kalau keduanya sama.</p><label><input type="checkbox" name="test"'+(D.test?' checked':'')+'>Mode uji coba (email hanya ke diri sendiri)</label><p class="small">Menyimpan akan menulis ulang draf yang belum dikirim.</p><div class="row"><button class="btn main">Simpan</button></div></form>'+
+ '<form class="card" id="f2"><h2>Tambah lowongan sendiri</h2><p class="small">Untuk lowongan dari SEEK, Facebook atau teman.</p><label>Negara<select name="cc"><option value="nz">Selandia Baru</option><option value="nl">Belanda</option><option value="au">Australia</option><option value="ae">Uni Emirat Arab</option><option value="qa">Qatar</option><option value="sa">Arab Saudi</option><option value="my">Malaysia</option><option value="sg">Singapura</option><option value="jp">Jepang</option></select></label><label>Posisi<input name="title" required></label><label>Perusahaan<input name="company" required></label><label>Tautan iklan<input name="url" type="url"></label><label>Email untuk melamar, kalau ada<input name="email" type="email"></label><div class="row"><button class="btn main">Tambah</button></div></form>'+
+ '<div class="card"><h2>File</h2><div class="row"><a class="btn" target="_blank" rel="noopener" href="'+link(D.folder)+'">Folder CV</a><a class="btn" target="_blank" rel="noopener" href="'+link(D.sheet)+'">Google Sheet</a></div></div>'}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&D){tab=b.dataset.t;draw();scrollTo(0,0)}};
+m.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=b.closest('.card'),x=D.items.find(i=>i.id===c.dataset.id),a=b.dataset.a;
+ if(a==='copy'){const t=c.querySelector('.bo');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}toast(ok?'Teks disalin.':'Tekan lama pada teks, lalu pilih Salin.');return}
+ if(pending){toast('Tunggu email sebelumnya selesai dulu.');return}
+ if(a==='send'){const q={id:x.id,to:c.querySelector('.to').value,subject:c.querySelector('.su').value,body:c.querySelector('.bo').value,cvId:x.cv.id};
+  if(!q.to.trim()){toast('Isi alamat email dulu.');c.querySelector('.to').focus();return}
+  c.querySelectorAll('button,input,textarea').forEach(i=>i.disabled=true);
+  const undo=()=>{clearTimeout(pending);pending=null;c.querySelectorAll('button,input,textarea').forEach(i=>i.disabled=false);$('#toast').hidden=true};
+  toast('Mengirim ke '+(D.test?'email Anda sendiri':q.to)+' dalam 5 detik…','Batal',undo);
+  pending=setTimeout(async()=>{toast('Mengirim…');try{const r=await call('kirim',q);pending=null;if(r.test){undo();toast('Uji coba terkirim ke email Anda. Periksa isinya dan CV-nya.')}else{toast('Terkirim ke '+q.to+'.');await load()}}catch(err){undo();fail(err)}},5000);return}
+ b.disabled=true;try{await call('tandai',x.id,a==='skip'?'Dilewati':'Terkirim');if(a==='skip'){toast('Dilewati.','Batal',async()=>{$('#toast').hidden=true;try{await call('tandai',x.id,'Siap');await load()}catch(e){fail(e)}});const el=$('#toast');tt=setTimeout(()=>el.hidden=true,6000)}else toast('Dicatat di Riwayat.');x.status=a==='skip'?'Dilewati':'Terkirim';D.items=D.items.filter(i=>i.status!=='Dilewati');c.remove();if(a==='done')await load()}catch(err){b.disabled=false;fail(err)}};
+m.onchange=async e=>{if(!e.target.matches('[data-s]'))return;try{await call('tandai',e.target.closest('.card').dataset.id,e.target.value);toast('Status disimpan.');await load()}catch(err){fail(err);load()}};
+m.onsubmit=async e=>{e.preventDefault();const f=e.target,o=Object.fromEntries(new FormData(f)),b=f.querySelector('button');b.disabled=true;try{if(f.id==='f1'){o.test=f.test.checked;await call('simpan',o);toast('Disimpan.')}else{await call('tambah',o);tab='siap';toast('Ditambahkan ke tab Siap.')}await load()}catch(err){b.disabled=false;fail(err)}};
+load().catch(e=>{m.innerHTML='<p>Halaman belum bisa dimuat. Muat ulang, atau jalankan "siapkan" di editor.</p>';fail(e)});
+</script></body></html>

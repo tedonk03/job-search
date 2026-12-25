@@ -1,0 +1,15 @@
+{
+ "checked": "2026-12-25",
+ "employers": [
+  {"id": "emp-seapalace", "cc": "nl", "company": "Sea Palace", "location": "Amsterdam", "email": "sollicitatie@seapalace.nl", "title": "Independent Chef", "vacancy": true, "url": "https://seapalace.nl/en/vacancies/"},
+  {"id": "emp-orientalcity", "cc": "nl", "company": "Oriental City", "location": "Amsterdam", "email": "info@oriental-city.com", "title": "Chef", "vacancy": true, "url": "https://www.oriental-city.com/en/career.html"},
+  {"id": "emp-grandharbour", "cc": "nz", "company": "Grand Harbour Chinese Restaurant", "location": "Auckland", "email": "grandharbour@xtra.co.nz", "vacancy": false, "url": "https://grandharbour.co.nz/contact-grand-harbour-restaurant/"},
+  {"id": "emp-pearlgarden", "cc": "nz", "company": "Pearl Garden", "location": "Auckland", "email": "info@pearlgarden.co.nz", "vacancy": false, "url": "https://pearlgarden.co.nz/"},
+  {"id": "emp-dragons", "cc": "nz", "company": "Dragons Chinese Restaurant", "location": "Wellington", "email": "info@wellingtondragons.co.nz", "vacancy": false, "url": "https://www.wellingtondragons.co.nz/"},
+  {"id": "emp-grandcentury", "cc": "nz", "company": "Grand Century", "location": "Wellington", "email": "enquiries@grandcentury.co.nz", "vacancy": false, "url": "https://grandcentury.co.nz/"},
+  {"id": "emp-midnightshanghai", "cc": "nz", "company": "Midnight Shanghai", "location": "Christchurch", "email": "social@midnightshanghai.co.nz", "vacancy": false, "url": "https://www.midnightshanghai.co.nz/"},
+  {"id": "emp-fullmoongarden", "cc": "nl", "company": "Full Moon Garden", "location": "Amsterdam", "email": "info@fullmoongarden.nl", "vacancy": false, "url": "https://fullmoongarden.nl/en/home"},
+  {"id": "emp-fullmooncity", "cc": "nl", "company": "Full Moon City", "location": "Den Haag", "email": "info@fullmooncity.nl", "vacancy": false, "url": "https://fullmooncity.nl/"},
+  {"id": "emp-barbu", "cc": "nl", "company": "bar bù", "location": "Rotterdam", "email": "info@bar-bu.nl", "vacancy": false, "url": "https://bar-bu.nl/home/"}
+ ]
+}

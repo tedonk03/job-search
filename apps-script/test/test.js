@@ -1,0 +1,59 @@
+// node --test apps-script/test/test.js
+const test = require('node:test'), assert = require('node:assert'), start = require('./fake-google.js');
+const today = new Date().toISOString().slice(0, 10);
+const job = (o) => Object.assign({ id: 'nz-1', cc: 'nz', title: 'Chef de Partie', company: 'Cafe', location: 'Auckland', url: 'https://x.org/1', posted: today, snippet: 'Visa sponsorship available', source: 's' }, o);
+const emp = { employers: [
+  { id: 'emp-a', cc: 'nz', company: 'A', email: 'a@a.co.nz', url: 'https://a.co.nz', vacancy: false },
+  { id: 'emp-b', cc: 'nz', company: 'B', email: 'A@a.co.nz', url: 'https://b.co.nz', vacancy: false }] };
+const ready = (o) => { const w = start(Object.assign({ employers: emp, jobs: { jobs: [] } }, o)); w.app.siapkan(); return w; };
+const live = (w) => w.app.simpan({ name: 'Test Chef', phone: '+62 1', account: w.me, test: false });
+const q = (w, id, x) => { const i = w.app.muat().items.find(r => r.id === id); return Object.assign({ id, to: i.to, subject: i.subject, body: i.body, cvId: i.cv && i.cv.id }, x); };
+
+test('filter keeps only jobs open to someone abroad', () => {
+  const c = start().app.classify, list = o => (c(job(o)) || {}).list;
+  assert.equal(list({}), 'siap');
+  assert.equal(list({ snippet: 'Busy kitchen' }), 'cek');
+  assert.equal(list({ company: 'Employer Sponsored Jobs', snippet: 'Employer Sponsored Jobs is hiring' }), 'cek');
+  for (const s of ['No visa sponsorship', 'We are not able to offer sponsorship', 'You must have the right to work in NZ. Accredited employer', 'NZ citizens or residents only', 'valid New Zealand work visa required', 'Visa sponsorship is not available'])
+    assert.equal(list({ snippet: s }), undefined, s);
+  assert.equal(list({ cc: 'sa', title: 'Chinese Chef', snippet: 'Transferable Iqama' }), undefined);
+  assert.equal(list({ cc: 'sg', title: 'Dim Sum Chef', snippet: '' }), undefined);
+  assert.equal(list({ title: 'Pastry Chef' }), undefined);
+  assert.equal(list({ posted: '2020-01-01' }), undefined);
+});
+test('test mode sends only to the account owner and changes nothing', () => {
+  const w = ready(); w.app.simpan({ name: 'Test Chef', phone: '', account: 'other@gmail.com', test: true });
+  w.app.kirim(q(w, 'emp-a'));
+  assert.deepEqual(w.sent.map(m => m.to), ['me@gmail.com']);
+  assert.equal(w.app.muat().items.find(i => i.id === 'emp-a').status, 'Siap');
+});
+test('real sending is locked to the applicant account', () => {
+  const w = ready();
+  assert.throws(() => w.app.simpan({ name: 'T', account: 'other@gmail.com', test: false }), /Mode uji coba/);
+  live(w); w.me = 'someone@gmail.com';
+  assert.throws(() => w.app.kirim(q(w, 'emp-a')), /akun Google yang berbeda/);
+  assert.equal(w.sent.length, 0);
+});
+test('sends what was shown, with the CV, once', () => {
+  const w = ready(); live(w);
+  w.app.kirim(q(w, 'emp-a', { subject: 'Edited' }));
+  assert.equal(w.sent[0].to, 'a@a.co.nz'); assert.equal(w.sent[0].subject, 'Edited');
+  assert.equal(w.sent[0].attachments[0].name, 'CV Test Chef.pdf'); assert.equal(w.sent[0].attachments[0].id, 'f0');
+  assert.throws(() => w.app.kirim(q(w, 'emp-a')), /sudah diproses/);
+  assert.throws(() => w.app.kirim(q(w, 'emp-b')), /sudah pernah/);
+  assert.equal(w.sent.length, 1);
+});
+test('refuses a changed or missing CV and bad addresses', () => {
+  const w = ready(); live(w); const old = q(w, 'emp-a');
+  assert.throws(() => w.app.kirim({ ...old, to: 'a@a.nz,b@b.nz' }), /tidak benar/);
+  w.files.splice(0, 1, w.file('new', 'CV NZ.pdf')); assert.throws(() => w.app.kirim(old), /diganti/);
+  w.files.length = 0; assert.throws(() => w.app.kirim(old), /belum ada/);
+  assert.equal(w.sent.length, 0);
+});
+test('a failed send can be retried; import is idempotent and formula-safe', () => {
+  const w = ready({ jobs: { jobs: [job({ title: '=IMPORTXML("x") Chef de Partie' }), job({ id: 'nz-2', title: '=IMPORTXML("x") Chef de Partie' })] } }); live(w);
+  assert.equal(w.sheets.Lamaran.d.length, 4);
+  w.app.siapkan(); assert.equal(w.sheets.Lamaran.d.length, 4); assert.equal(w.triggers.length, 1);
+  w.failMail = true; assert.throws(() => w.app.kirim(q(w, 'emp-a')), /gagal/);
+  w.failMail = false; w.app.kirim(q(w, 'emp-a')); assert.equal(w.sent.length, 1);
+});

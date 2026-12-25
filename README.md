@@ -27,3 +27,7 @@ The dashboard will be at `https://<your-account>.github.io/job-search/`.
 ## Changing what it searches
 
 Edit `SEARCHES` at the top of `scripts/collect.py`. Country codes are Adzuna's (`nz`, `au`, `nl`, `gb`, `sg`, `ca`, ...).
+
+## Applying from a phone
+
+`apps-script/` holds a private approval page that runs inside the applicant's own Google account. See [apps-script/README.md](apps-script/README.md). Never commit a CV, contact details or application history here: this repository is public.
