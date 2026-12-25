@@ -23,8 +23,8 @@ Test mode is on after installing: every email goes only to the account that inst
 ## What lands where
 
 - **Siap**: restaurants with a published email address (`docs/employers.json`), ads that state visa sponsorship, and jobs he adds himself. A restaurant in this list has not necessarily agreed to sponsor; the email asks.
-- **Cek dulu**: a suitable job whose ad is unclear about visas.
-- **Hidden**: ads that need local work rights, wrong or too senior roles, ads older than 45 days, and Singapore and Australia unless sponsorship is stated.
+- **Cek dulu**: any full-time chef job whose ad is unclear about visas.
+- **Hidden**: ads that need local work rights, part-time work, general chef jobs in the Netherlands (Asian kitchens there are kept), wrong or too senior roles, ads older than 45 days, and Singapore and Australia unless sponsorship is stated.
 
 The job feed only has a short extract of each ad and no email addresses. For those jobs he opens the ad, applies there with the copied text and the CV, and taps **Sudah saya lamar**. If the ad shows an address, he can paste it in and send from the page.
 

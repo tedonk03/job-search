@@ -19,6 +19,12 @@ test('filter keeps only jobs open to someone abroad', () => {
   assert.equal(list({ cc: 'sa', title: 'Chinese Chef', snippet: 'Transferable Iqama' }), undefined);
   assert.equal(list({ cc: 'sg', title: 'Dim Sum Chef', snippet: '' }), undefined);
   assert.equal(list({ title: 'Pastry Chef' }), undefined);
+  assert.equal(list({ title: 'Chef', snippet: 'Busy bistro' }), 'cek');
+  assert.equal(list({ title: 'Italian Chef' }), 'siap');
+  assert.equal(list({ title: 'Italian Chef', snippet: 'Busy bistro' }), undefined);
+  assert.equal(list({ snippet: 'Part-time. Visa sponsorship available' }), undefined);
+  assert.equal(list({ cc: 'ae', company: 'Hilton', snippet: 'Hotel kitchen' }), 'cek');
+  assert.equal(list({ cc: 'nl', title: 'Kok', snippet: 'Bistro' }), undefined);
   assert.equal(list({ posted: '2020-01-01' }), undefined);
 });
 test('the Indonesian chef visa is only mentioned for Indonesian kitchens', () => {

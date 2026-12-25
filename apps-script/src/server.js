@@ -91,7 +91,7 @@ function draft_(j, s) {
   }[j.cc] || 'an employment visa';
   const role = j.title || 'Dim Sum Chef';
   const open = j.vacancy === false
-    ? `I am a dim sum chef from Indonesia. I am writing to ask if ${j.company} has, or expects to have, an opening in the kitchen.`
+    ? `I am a dim sum chef from Indonesia. I am writing to ask if ${j.company} has, or expects to have, an opening in the kitchen. I am open to any full-time chef position.`
     : `I would like to apply for the ${role} position at ${j.agent ? 'the restaurant you are recruiting for' : j.company}.`;
   return {
     subject: (j.vacancy === false ? 'Dim sum chef looking for a position' : `Application: ${role}`) + (s.name ? ` - ${s.name}` : ''),
