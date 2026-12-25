@@ -18,7 +18,7 @@ module.exports = function start({ me = 'me@gmail.com', jobs, employers, cvs = ['
   const book = { getId: () => 'book', getUrl: () => 'https://docs.google.com/sheet', getSheets: () => [sheet('first')], insertSheet: sheet, getSheetByName: n => sheets[n] };
   const ctx = vm.createContext({
     console: { log() {} },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }), getUserProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
     SpreadsheetApp: { create: () => book, openById: () => book, flush() {} },
     DriveApp: { createFolder: () => folder, getFolderById: () => folder, getFileById: id => w.files.find(f => f.getId() === id) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },

@@ -71,13 +71,14 @@ function siapkan() {
     const s = ss.getSheets()[0].setName('Lamaran');
     s.appendRow(COLS); s.setFrozenRows(1);
     const c = ss.insertSheet('Pengaturan');
-    c.getRange(1, 1, 7, 3).setValues([
+    c.getRange(1, 1, 8, 3).setValues([
       ['Isian', 'Nilai', 'Keterangan'],
       ['Nama lengkap', '', 'Sama seperti di paspor. Wajib.'],
       ['WhatsApp', '', "Dengan kode negara, contoh: '+62 812 0000 0000"],
       ['Pengalaman', '', 'Satu paragraf bahasa Inggris. Harus sama dengan CV. Wajib.'],
       ['Gmail untuk melamar', '', 'Email ke restoran hanya bisa dikirim dari akun ini.'],
       ['Mode uji coba', 'YA', 'YA = email hanya dikirim ke diri sendiri. TIDAK = dikirim ke restoran.'],
+      ['Negara utama', 'nz', 'Lowongan negara ini masuk lebih dulu setiap pagi. Kode: nz, nl, au, ae, qa, sa, my. Kosong = semua sama.'],
       ['Maksimal kirim per hari', 15, '']]);
     c.setColumnWidth(2, 420);
     p.setProperty('SHEET', ss.getId());
@@ -100,7 +101,7 @@ function settings_() {
   const v = book_().getSheetByName('Pengaturan').getDataRange().getValues(), o = {};
   v.slice(1).forEach(r => { o[String(r[0]).trim()] = String(r[1]).trim(); });
   return { name: o['Nama lengkap'] || '', phone: o['WhatsApp'] || '', experience: o['Pengalaman'] || '', account: mail_(o['Gmail untuk melamar']),
-    test: (o['Mode uji coba'] || 'YA').toUpperCase() !== 'TIDAK', max: Number(o['Maksimal kirim per hari']) || 15 };
+    test: (o['Mode uji coba'] || 'YA').toUpperCase() !== 'TIDAK', first: (o['Negara utama'] === undefined ? 'nz' : o['Negara utama']).toLowerCase(), max: Number(o['Maksimal kirim per hari']) || 15 };
 }
 // The leading apostrophe stores plain text, so an ad's title can never become a formula or a date.
 const text_ = v => (v === '' || v == null ? '' : "'" + v);
@@ -191,13 +192,15 @@ function candidates_() {
 function ambilLowongan() {
   const found = candidates_();
   return locked_(() => {
-    const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet);
+    const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet), first = settings_().first;
+    found.sort((a, b) => (b.cc === first) - (a.cc === first)); // stable: best match first within each group
     const ids = new Set(rows.map(r => r.id)), keys = new Set(rows.map(r => r.kunci)), today = stamp_().slice(0, 10);
-    const added = { siap: 0, cek: 0 }, waiting = { siap: 0, cek: 0 }, already = { siap: 0, cek: 0 }, add = [];
-    rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) waiting[r.daftar]++; if (r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
+    const added = { siap: 0, cek: 0 }, waiting = { siap: 0, cek: 0 }, waitingFirst = { siap: 0, cek: 0 }, already = { siap: 0, cek: 0 }, add = [];
+    rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) { waiting[r.daftar]++; if (r.negara === first) waitingFirst[r.daftar]++; } if (r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
     found.forEach(j => {
       const k = key_(j.cc, j.title, j.company, j.agent && String(j.location || '').split(',')[0]);
-      if (ids.has(j.id) || keys.has(k) || already[j.list] + added[j.list] >= NEW_PER_DAY[j.list] || waiting[j.list] + added[j.list] >= MAX_WAITING[j.list]) return;
+      if (ids.has(j.id) || keys.has(k) || already[j.list] + added[j.list] >= NEW_PER_DAY[j.list] 
+        || (j.cc === first ? waitingFirst : waiting)[j.list] + added[j.list] >= MAX_WAITING[j.list]) return; // other countries never block the main one
       ids.add(j.id); keys.add(k); added[j.list]++; add.push(line_(j, k));
     });
     if (add.length) sheet.getRange(sheet.getLastRow() + 1, 1, add.length, COLS.length).setValues(add);
@@ -224,9 +227,10 @@ function doGet() {
 }
 // Returned as text: google.script.run hands the page null if any value (such as Infinity) cannot be passed on.
 function muat() {
+  const filter = PropertiesService.getUserProperties().getProperty('FILTER');
   const s = settings_(), all = cvs_(), rows = rows_(book_().getSheetByName('Lamaran'));
   return JSON.stringify({
-    test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
+    first: s.first, filter: filter === 'semua' ? '' : filter || s.first, countries: COUNTRY, test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
     sheet: book_().getUrl(), folder: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER')).getUrl(),
     items: rows.filter(r => r.status !== 'Dilewati').map(r => {
       const cv = cvFor_(all, r.negara), d = textOf_(r, s);
@@ -235,6 +239,10 @@ function muat() {
         cv: cv && { id: cv.id, name: cv.name, url: cv.url } };
     }),
   });
+}
+function pilihNegara(cc) {
+  PropertiesService.getUserProperties().setProperty('FILTER', COUNTRY[cc] ? cc : 'semua');
+  return true;
 }
 function sentToday_(rows) {
   const t = stamp_().slice(0, 10);
@@ -310,8 +318,11 @@ function simpan(q) {
   if (!q.test && account !== me) throw new Error('Mode uji coba hanya bisa dimatikan di akun ' + (account || 'Gmail untuk melamar') + '. Halaman ini berjalan di ' + me + '.');
   return locked_(() => {
     const c = book_().getSheetByName('Pengaturan'), v = c.getDataRange().getValues();
-    const set = { 'Nama lengkap': name, WhatsApp: phone, Pengalaman: experience, 'Gmail untuk melamar': account, 'Mode uji coba': q.test ? 'YA' : 'TIDAK' };
-    v.forEach((r, i) => { if (set[r[0]] !== undefined) c.getRange(i + 1, 2).setValue(text_(set[r[0]])); });
+    const set = { 'Nama lengkap': name, WhatsApp: phone, Pengalaman: experience, 'Gmail untuk melamar': account, 'Mode uji coba': q.test ? 'YA' : 'TIDAK', 'Negara utama': COUNTRY[q.first] ? q.first : '' };
+    Object.keys(set).forEach(k => {
+      const i = v.findIndex(r => r[0] === k);
+      if (i >= 0) c.getRange(i + 1, 2).setValue(text_(set[k])); else c.appendRow([k, text_(set[k]), '']); // setting added after this install
+    });
     return true;
   });
 }
@@ -335,6 +346,7 @@ const PAGE = [
 "details{margin-top:10px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline;text-decoration-color:var(--red);text-underline-offset:3px}",
 ".note{padding:12px 14px;border-radius:8px;border:1px solid var(--warn);margin:14px 0;font-size:15px}",
 ".cc{display:inline-block;color:#fff;border:1px solid light-dark(transparent,#ffffff66);border-radius:4px;font-size:14px;font-weight:700;line-height:1;padding:5px 7px;margin-right:8px;vertical-align:2px}",
+".chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chips button{min-height:44px;padding:8px 14px;border-radius:22px;border:2px solid var(--line);background:none;font-weight:700;font-size:15px}.chips button[aria-pressed=true]{background:var(--c);border-color:light-dark(var(--c),#ffffff99);color:#fff}",
 "#tm{max-width:none;background:#f0b63c;color:#1d1a14;font-size:14px;font-weight:600;padding:8px 14px;text-align:center;overflow-wrap:anywhere}#tm[hidden]{display:none}",
 "#toast{position:fixed;left:14px;right:14px;bottom:14px;max-width:652px;margin:auto;background:#1f1d19;color:#fff;border-radius:8px;padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:5}#toast[hidden]{display:none}#toast button{background:#fff;color:#111;border:0;border-radius:6px;min-height:44px;padding:8px 16px;font-weight:700}",
 ":focus-visible{outline:3px solid var(--red);outline-offset:2px}",
@@ -351,18 +363,22 @@ const PAGE = [
 "async function load(){D=JSON.parse(await call('muat'));D.items.forEach(x=>{x.mail=!!x.to;if(open_(x))Object.assign(x,E[x.id])});draw()}",
 "const open_=x=>['Siap','Gagal'].includes(x.status);",
 "function draw(){",
-" document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.t;b.setAttribute('aria-selected',t===tab);const n=D.items.filter(x=>open_(x)&&x.list===t).length;if(t==='siap')b.textContent='Siap ('+n+')';if(t==='cek')b.textContent='Cek dulu ('+n+')'});",
+" document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.t;b.setAttribute('aria-selected',t===tab);const n=D.items.filter(x=>open_(x)&&x.list===t&&inC(x)).length;if(t==='siap')b.textContent='Siap ('+n+')';if(t==='cek')b.textContent='Cek dulu ('+n+')'});",
 " const tm=$('#tm');tm.hidden=!D.test;tm.textContent='MODE UJI COBA: email hanya ke '+D.me;",
 " let h='';",
 " if(!D.ready)h+='<div class=\"note\"><b>Isi nama lengkap dan pengalaman dulu</b> di tab Atur. Keduanya dipakai di semua email.</div>';",
 " if(tab==='atur')h+=settings();",
 " else if(tab==='riwayat')h+=history_();",
-" else{const L=D.items.filter(x=>open_(x)&&x.list===tab).sort((a,b)=>b.mail-a.mail);",
-"  h+='<p class=\"meta\">'+(tab==='siap'?'Terkirim lewat email hari ini: '+D.sentToday+' dari '+D.max+'.':'Iklan ini belum jelas memberi sponsor visa. Baca iklannya dulu sebelum melamar.')+'</p>';",
-"  h+=L.length?L.map(card).join(''):'<p>Tidak ada yang menunggu. Lowongan baru masuk setiap pagi.</p>'}",
+" else{const A=D.items.filter(x=>open_(x)&&x.list===tab),L=A.filter(inC).sort((a,b)=>b.mail-a.mail);",
+"  h+=chips(A)+'<p class=\"meta\">'+(tab==='siap'?'Terkirim lewat email hari ini: '+D.sentToday+' dari '+D.max+'.':'Iklan ini belum jelas memberi sponsor visa. Baca iklannya dulu sebelum melamar.')+'</p>';",
+"  h+=L.length?L.map(card).join(''):'<p>'+(A.length?'Tidak ada untuk negara ini. Pilih Semua untuk melihat yang lain.':'Tidak ada yang menunggu. Lowongan baru masuk setiap pagi.')+'</p>'}",
 " m.innerHTML=h}",
 "const COLOR={nz:'#1b1b1b',nl:'#b84300',au:'#00693e',ae:'#6b3fa0',qa:'#8a1538',sa:'#0b6b75',my:'#1d4fa8',sg:'#b3246b',jp:'#7a5200'};",
 "const code=x=>'<span class=\"cc\" title=\"'+esc(x.country)+'\" style=\"background:'+(COLOR[x.cc]||'#555')+'\">'+esc(x.cc.toUpperCase())+'</span>';",
+"const options=v=>Object.keys(D.countries).map(c=>'<option value=\"'+c+'\"'+(c===v?' selected':'')+'>'+esc(D.countries[c])+'</option>').join('');",
+"const inC=x=>!D.filter||x.cc===D.filter;",
+"function chips(L){const n={};L.forEach(x=>n[x.cc]=(n[x.cc]||0)+1);if(D.filter&&!n[D.filter])n[D.filter]=0;const b=(c,t)=>'<button data-c=\"'+c+'\" aria-pressed=\"'+(D.filter===c)+'\" style=\"--c:'+(COLOR[c]||'#555')+'\">'+t+'</button>';",
+" return '<div class=\"chips\" role=\"group\" aria-label=\"Pilih negara\">'+b('','Semua '+L.length)+Object.keys(COLOR).filter(c=>c in n).map(c=>b(c,c.toUpperCase()+' '+n[c])).join('')+'</div>'}",
 "function card(x){const byMail=!!x.to&&!(E[x.id]&&'to' in E[x.id]&&!x.mail);",
 " const cv=x.cv?'<a class=\"btn\" target=\"_blank\" rel=\"noopener\" href=\"'+link(x.cv.url)+'\">Lihat '+esc(x.cv.name.replace(/\\.\\w+$/,''))+'</a>':'<span class=\"why\">CV untuk '+esc(x.country)+' belum ada. Taruh file di folder CV.</span>';",
 " const ad=link(x.url)?'<a class=\"btn\" target=\"_blank\" rel=\"noopener\" href=\"'+link(x.url)+'\">'+(x.kind==='tanya'?'Lihat situs restoran':'Lihat lowongan')+'</a>':'';",
@@ -375,15 +391,15 @@ const PAGE = [
 " '<details><summary>Arti email ini</summary><p class=\"small\">'+(x.kind==='tanya'?'Saya chef dimsum dari Indonesia dan sangat tertarik bekerja di restoran ini. Apakah ada lowongan sekarang atau nanti? Saya terbuka untuk posisi chef penuh waktu apa pun.':'Saya melamar posisi ini dan sangat tertarik.')+' Lalu pengalaman kerja Anda. CV terlampir, dan saya siap bicara lewat video atau WhatsApp. Terakhir soal visa: saya tinggal di Indonesia, bersedia pindah, dan perlu visa kerja yang didukung perusahaan.</p></details>'+",
 " (byMail?'':'<div class=\"row\"><button class=\"btn\" data-a=\"copy\">Salin teks</button><button class=\"btn\" data-a=\"send\"'+(x.cv&&D.ready?'':' disabled')+'>'+(D.test?'Kirim uji coba':'Kirim email')+'</button></div>')+'</details>'+",
 " '<div class=\"row\"><button class=\"btn\" data-a=\"skip\">Lewati</button>'+(byMail?'<button class=\"btn main wide\" data-a=\"send\"'+(x.cv&&D.ready?'':' disabled')+'>'+(D.test?'Kirim uji coba':'Setujui &amp; kirim')+'</button>':'<button class=\"btn main wide\" data-a=\"done\">Sudah saya lamar</button>')+'</div></article>'}",
-"function history_(){const L=D.items.filter(x=>!open_(x)).sort((a,b)=>b.sent.localeCompare(a.sent));",
-" return '<p class=\"meta\">'+L.length+' lamaran. <a target=\"_blank\" rel=\"noopener\" href=\"'+link(D.sheet)+'\">Buka Google Sheet</a></p>'+(L.length?L.map(x=>'<article class=\"card\" data-id=\"'+esc(x.id)+'\"><h2>'+code(x)+esc(x.title)+'</h2><p>'+esc(x.company)+', '+esc(x.country)+'</p><p class=\"meta\">'+",
+"function history_(){const A=D.items.filter(x=>!open_(x)),L=A.filter(inC).sort((a,b)=>b.sent.localeCompare(a.sent));",
+" return chips(A)+'<p class=\"meta\">'+L.length+' lamaran. <a target=\"_blank\" rel=\"noopener\" href=\"'+link(D.sheet)+'\">Buka Google Sheet</a></p>'+(L.length?L.map(x=>'<article class=\"card\" data-id=\"'+esc(x.id)+'\"><h2>'+code(x)+esc(x.title)+'</h2><p>'+esc(x.company)+', '+esc(x.country)+'</p><p class=\"meta\">'+",
 " (x.status==='Mengirim'?'Belum pasti terkirim. Cek folder Terkirim di Gmail, lalu ubah statusnya.':esc(x.sent)+' · '+(x.to?esc(x.to):'lewat situs')+(x.usedCv?' · '+esc(x.usedCv):''))+'</p>'+(x.status==='Terkirim'&&x.days>=14?'<p class=\"why\">Sudah '+x.days+' hari belum ada balasan.</p>':'')+",
-" (link(x.url)?'<p class=\"small\"><a target=\"_blank\" rel=\"noopener\" href=\"'+link(x.url)+'\">Lihat lowongan</a></p>':'')+'<label>Status<select data-s>'+(x.status==='Mengirim'?'<option>Mengirim</option>':'')+['Terkirim','Dibalas','Wawancara','Diterima','Ditolak'].map(s=>'<option'+(s===x.status?' selected':'')+'>'+s+'</option>').join('')+'</select></label></article>').join(''):'<p>Belum ada lamaran terkirim.</p>')}",
-"function settings(){return '<form class=\"card\" id=\"f1\"><h2>Data untuk email</h2><label>Nama lengkap (sesuai paspor)<input name=\"name\" value=\"'+esc(D.name)+'\" required></label><label>Pengalaman, satu paragraf bahasa Inggris (sesuai CV)<textarea name=\"experience\" style=\"min-height:190px\" required>'+esc(D.experience)+'</textarea></label><label>WhatsApp dengan kode negara<input name=\"phone\" type=\"tel\" placeholder=\"+62 812 …\" value=\"'+esc(D.phone)+'\"></label><label>Gmail untuk melamar<input name=\"account\" type=\"email\" value=\"'+esc(D.account)+'\"></label><p class=\"small\">Halaman ini berjalan di '+esc(D.me)+'. Email ke restoran hanya bisa dikirim kalau keduanya sama.</p><label><input type=\"checkbox\" name=\"test\"'+(D.test?' checked':'')+'>Mode uji coba (email hanya ke diri sendiri)</label><p class=\"small\">Semua draf yang belum dikirim ikut diperbarui, kecuali yang sudah Anda ubah.</p><div class=\"row\"><button class=\"btn main\">Simpan</button></div></form>'+",
-" '<form class=\"card\" id=\"f2\"><h2>Tambah lowongan sendiri</h2><p class=\"small\">Untuk lowongan dari SEEK, Facebook atau teman.</p><label>Negara<select name=\"cc\"><option value=\"nz\">Selandia Baru</option><option value=\"nl\">Belanda</option><option value=\"au\">Australia</option><option value=\"ae\">Uni Emirat Arab</option><option value=\"qa\">Qatar</option><option value=\"sa\">Arab Saudi</option><option value=\"my\">Malaysia</option><option value=\"sg\">Singapura</option><option value=\"jp\">Jepang</option></select></label><label>Posisi<input name=\"title\" required></label><label>Perusahaan<input name=\"company\" required></label><label>Tautan iklan<input name=\"url\" type=\"url\"></label><label>Email untuk melamar, kalau ada<input name=\"email\" type=\"email\"></label><div class=\"row\"><button class=\"btn main\">Tambah</button></div></form>'+",
+" (link(x.url)?'<p class=\"small\"><a target=\"_blank\" rel=\"noopener\" href=\"'+link(x.url)+'\">Lihat lowongan</a></p>':'')+'<label>Status<select data-s>'+(x.status==='Mengirim'?'<option>Mengirim</option>':'')+['Terkirim','Dibalas','Wawancara','Diterima','Ditolak'].map(s=>'<option'+(s===x.status?' selected':'')+'>'+s+'</option>').join('')+'</select></label></article>').join(''):'<p>'+(A.length?'Belum ada untuk negara ini.':'Belum ada lamaran terkirim.')+'</p>')}",
+"function settings(){return '<form class=\"card\" id=\"f1\"><h2>Data untuk email</h2><label>Nama lengkap (sesuai paspor)<input name=\"name\" value=\"'+esc(D.name)+'\" required></label><label>Pengalaman, satu paragraf bahasa Inggris (sesuai CV)<textarea name=\"experience\" style=\"min-height:190px\" required>'+esc(D.experience)+'</textarea></label><label>WhatsApp dengan kode negara<input name=\"phone\" type=\"tel\" placeholder=\"+62 812 …\" value=\"'+esc(D.phone)+'\"></label><label>Gmail untuk melamar<input name=\"account\" type=\"email\" value=\"'+esc(D.account)+'\"></label><p class=\"small\">Halaman ini berjalan di '+esc(D.me)+'. Email ke restoran hanya bisa dikirim kalau keduanya sama.</p><label>Negara utama (lowongannya masuk lebih dulu setiap pagi)<select name=\"first\"><option value=\"\">Semua sama</option>'+options(D.first)+'</select></label><label><input type=\"checkbox\" name=\"test\"'+(D.test?' checked':'')+'>Mode uji coba (email hanya ke diri sendiri)</label><p class=\"small\">Semua draf yang belum dikirim ikut diperbarui, kecuali yang sudah Anda ubah.</p><div class=\"row\"><button class=\"btn main\">Simpan</button></div></form>'+",
+" '<form class=\"card\" id=\"f2\"><h2>Tambah lowongan sendiri</h2><p class=\"small\">Untuk lowongan dari SEEK, Facebook atau teman.</p><label>Negara<select name=\"cc\">'+options('nz')+'</select></label><label>Posisi<input name=\"title\" required></label><label>Perusahaan<input name=\"company\" required></label><label>Tautan iklan<input name=\"url\" type=\"url\"></label><label>Email untuk melamar, kalau ada<input name=\"email\" type=\"email\"></label><div class=\"row\"><button class=\"btn main\">Tambah</button></div></form>'+",
 " '<div class=\"card\"><h2>File</h2><div class=\"row\"><a class=\"btn\" target=\"_blank\" rel=\"noopener\" href=\"'+link(D.folder)+'\">Folder CV</a><a class=\"btn\" target=\"_blank\" rel=\"noopener\" href=\"'+link(D.sheet)+'\">Google Sheet</a></div></div>'}",
 "document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b&&D){tab=b.dataset.t;draw();scrollTo(0,0)}};",
-"m.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const c=b.closest('.card'),x=D.items.find(i=>i.id===c.dataset.id),a=b.dataset.a;",
+"m.onclick=async e=>{const cb=e.target.closest('[data-c]');if(cb){if(pending)return toast('Tunggu email sebelumnya selesai dulu.');D.filter=cb.dataset.c;draw();call('pilihNegara',D.filter).catch(()=>{});return}const b=e.target.closest('[data-a]');if(!b)return;const c=b.closest('.card'),x=D.items.find(i=>i.id===c.dataset.id),a=b.dataset.a;",
 " if(a==='copy'){const t=c.querySelector('.bo');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}toast(ok?'Teks disalin.':'Tekan lama pada teks, lalu pilih Salin.');return}",
 " if(pending){toast('Tunggu email sebelumnya selesai dulu.');return}",
 " if(a==='send'){const q={id:x.id,to:c.querySelector('.to').value,subject:c.querySelector('.su').value,body:c.querySelector('.bo').value,cvId:x.cv.id};",

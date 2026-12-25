@@ -88,3 +88,15 @@ test('drafts: interest, then experience, visa last; old drafts are refreshed, ha
   row('emp-b')[col] = 'My own text';
   assert.match(get('emp-a').body, /^Dear A team,/); assert.equal(get('emp-b').body, 'My own text');
 });
+test('the main country comes in first and is not blocked by others; the filter is remembered', () => {
+  const nl = Array.from({ length: 30 }, (_, i) => job({ id: 'nl-' + i, cc: 'nl', title: 'Dim Sum Chef ' + i, snippet: 'Restaurant' }));
+  const nz = Array.from({ length: 12 }, (_, i) => job({ id: 'nz-' + i, title: 'Chef ' + i, snippet: 'Restaurant' }));
+  const w = ready({ jobs: { jobs: nl.concat(nz) } }), cek = () => w.state().items.filter(i => i.list === 'cek');
+  assert.equal(cek().length, 10); assert.ok(cek().every(i => i.cc === 'nz'));
+  assert.equal(w.state().filter, 'nz');
+  w.app.pilihNegara(''); assert.equal(w.state().filter, '');
+  w.app.pilihNegara('nl'); assert.equal(w.state().filter, 'nl');
+  const p = w.sheets.Pengaturan.d; p.splice(p.findIndex(r => r[0] === 'Negara utama'), 1); // install made before this setting
+  assert.equal(w.state().first, 'nz');
+  w.app.simpan({ name: 'T', experience: 'x', account: '', test: true, first: 'nl' }); assert.equal(w.state().first, 'nl');
+});

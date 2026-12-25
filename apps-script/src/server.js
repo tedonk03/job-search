@@ -18,13 +18,14 @@ function siapkan() {
     const s = ss.getSheets()[0].setName('Lamaran');
     s.appendRow(COLS); s.setFrozenRows(1);
     const c = ss.insertSheet('Pengaturan');
-    c.getRange(1, 1, 7, 3).setValues([
+    c.getRange(1, 1, 8, 3).setValues([
       ['Isian', 'Nilai', 'Keterangan'],
       ['Nama lengkap', '', 'Sama seperti di paspor. Wajib.'],
       ['WhatsApp', '', "Dengan kode negara, contoh: '+62 812 0000 0000"],
       ['Pengalaman', '', 'Satu paragraf bahasa Inggris. Harus sama dengan CV. Wajib.'],
       ['Gmail untuk melamar', '', 'Email ke restoran hanya bisa dikirim dari akun ini.'],
       ['Mode uji coba', 'YA', 'YA = email hanya dikirim ke diri sendiri. TIDAK = dikirim ke restoran.'],
+      ['Negara utama', 'nz', 'Lowongan negara ini masuk lebih dulu setiap pagi. Kode: nz, nl, au, ae, qa, sa, my. Kosong = semua sama.'],
       ['Maksimal kirim per hari', 15, '']]);
     c.setColumnWidth(2, 420);
     p.setProperty('SHEET', ss.getId());
@@ -47,7 +48,7 @@ function settings_() {
   const v = book_().getSheetByName('Pengaturan').getDataRange().getValues(), o = {};
   v.slice(1).forEach(r => { o[String(r[0]).trim()] = String(r[1]).trim(); });
   return { name: o['Nama lengkap'] || '', phone: o['WhatsApp'] || '', experience: o['Pengalaman'] || '', account: mail_(o['Gmail untuk melamar']),
-    test: (o['Mode uji coba'] || 'YA').toUpperCase() !== 'TIDAK', max: Number(o['Maksimal kirim per hari']) || 15 };
+    test: (o['Mode uji coba'] || 'YA').toUpperCase() !== 'TIDAK', first: (o['Negara utama'] === undefined ? 'nz' : o['Negara utama']).toLowerCase(), max: Number(o['Maksimal kirim per hari']) || 15 };
 }
 // The leading apostrophe stores plain text, so an ad's title can never become a formula or a date.
 const text_ = v => (v === '' || v == null ? '' : "'" + v);
@@ -138,13 +139,15 @@ function candidates_() {
 function ambilLowongan() {
   const found = candidates_();
   return locked_(() => {
-    const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet);
+    const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet), first = settings_().first;
+    found.sort((a, b) => (b.cc === first) - (a.cc === first)); // stable: best match first within each group
     const ids = new Set(rows.map(r => r.id)), keys = new Set(rows.map(r => r.kunci)), today = stamp_().slice(0, 10);
-    const added = { siap: 0, cek: 0 }, waiting = { siap: 0, cek: 0 }, already = { siap: 0, cek: 0 }, add = [];
-    rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) waiting[r.daftar]++; if (r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
+    const added = { siap: 0, cek: 0 }, waiting = { siap: 0, cek: 0 }, waitingFirst = { siap: 0, cek: 0 }, already = { siap: 0, cek: 0 }, add = [];
+    rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) { waiting[r.daftar]++; if (r.negara === first) waitingFirst[r.daftar]++; } if (r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
     found.forEach(j => {
       const k = key_(j.cc, j.title, j.company, j.agent && String(j.location || '').split(',')[0]);
-      if (ids.has(j.id) || keys.has(k) || already[j.list] + added[j.list] >= NEW_PER_DAY[j.list] || waiting[j.list] + added[j.list] >= MAX_WAITING[j.list]) return;
+      if (ids.has(j.id) || keys.has(k) || already[j.list] + added[j.list] >= NEW_PER_DAY[j.list] 
+        || (j.cc === first ? waitingFirst : waiting)[j.list] + added[j.list] >= MAX_WAITING[j.list]) return; // other countries never block the main one
       ids.add(j.id); keys.add(k); added[j.list]++; add.push(line_(j, k));
     });
     if (add.length) sheet.getRange(sheet.getLastRow() + 1, 1, add.length, COLS.length).setValues(add);
@@ -171,9 +174,10 @@ function doGet() {
 }
 // Returned as text: google.script.run hands the page null if any value (such as Infinity) cannot be passed on.
 function muat() {
+  const filter = PropertiesService.getUserProperties().getProperty('FILTER');
   const s = settings_(), all = cvs_(), rows = rows_(book_().getSheetByName('Lamaran'));
   return JSON.stringify({
-    test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
+    first: s.first, filter: filter === 'semua' ? '' : filter || s.first, countries: COUNTRY, test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
     sheet: book_().getUrl(), folder: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER')).getUrl(),
     items: rows.filter(r => r.status !== 'Dilewati').map(r => {
       const cv = cvFor_(all, r.negara), d = textOf_(r, s);
@@ -182,6 +186,10 @@ function muat() {
         cv: cv && { id: cv.id, name: cv.name, url: cv.url } };
     }),
   });
+}
+function pilihNegara(cc) {
+  PropertiesService.getUserProperties().setProperty('FILTER', COUNTRY[cc] ? cc : 'semua');
+  return true;
 }
 function sentToday_(rows) {
   const t = stamp_().slice(0, 10);
@@ -257,8 +265,11 @@ function simpan(q) {
   if (!q.test && account !== me) throw new Error('Mode uji coba hanya bisa dimatikan di akun ' + (account || 'Gmail untuk melamar') + '. Halaman ini berjalan di ' + me + '.');
   return locked_(() => {
     const c = book_().getSheetByName('Pengaturan'), v = c.getDataRange().getValues();
-    const set = { 'Nama lengkap': name, WhatsApp: phone, Pengalaman: experience, 'Gmail untuk melamar': account, 'Mode uji coba': q.test ? 'YA' : 'TIDAK' };
-    v.forEach((r, i) => { if (set[r[0]] !== undefined) c.getRange(i + 1, 2).setValue(text_(set[r[0]])); });
+    const set = { 'Nama lengkap': name, WhatsApp: phone, Pengalaman: experience, 'Gmail untuk melamar': account, 'Mode uji coba': q.test ? 'YA' : 'TIDAK', 'Negara utama': COUNTRY[q.first] ? q.first : '' };
+    Object.keys(set).forEach(k => {
+      const i = v.findIndex(r => r[0] === k);
+      if (i >= 0) c.getRange(i + 1, 2).setValue(text_(set[k])); else c.appendRow([k, text_(set[k]), '']); // setting added after this install
+    });
     return true;
   });
 }

@@ -30,6 +30,8 @@ The job feed only has a short extract of each ad and no email addresses. For tho
 
 It refuses to send twice to one address within 90 days, and stops at 15 emails a day (change it in the Sheet's **Pengaturan** tab).
 
+The buttons at the top of each list filter by country, and the page remembers the choice. **Negara utama** in **Atur** (New Zealand at first) decides which country's jobs come in first each morning; the others fill what is left of the 10 new jobs per list.
+
 ## Changing it
 
 Edit `src/`, run `python3 apps-script/build.py`, then `node --test apps-script/test/test.js`. To update an install, paste the new file, save, and use **Deploy → Manage deployments → Edit → New version**. The Sheet and the page link stay the same.
