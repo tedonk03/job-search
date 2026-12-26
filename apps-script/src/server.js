@@ -1,12 +1,14 @@
 // ---------- Settings that can stay public ----------
 const SITE = 'https://tedonk03.github.io/job-search/';
 const TZ = 'Asia/Jakarta';
-const NEW_PER_DAY = { siap: 10, cek: 10 };   // new cards added each morning, at most
-const MAX_WAITING = { siap: 40, cek: 30 };   // stop adding when this many are still waiting
+const NEW_PER_DAY = { siap: 10, cek: 10, seek: 15 };   // new cards added each morning, at most
+const MAX_WAITING = { siap: 40, cek: 30, seek: 40 };   // stop adding when this many are still waiting
 const SAME_ADDRESS_DAYS = 90;                // never email one address twice within this time
 const COLS = ['id', 'daftar', 'negara', 'posisi', 'perusahaan', 'lokasi', 'link', 'sumber', 'alasan', 'agen', 'jenis', 'email',
   'subjek', 'isi', 'status', 'ditambahkan', 'dikirim', 'cv', 'catatan', 'kunci'];
 const COUNTRY = { nz: 'Selandia Baru', au: 'Australia', nl: 'Belanda', ae: 'Uni Emirat Arab', qa: 'Qatar', sa: 'Arab Saudi', my: 'Malaysia', sg: 'Singapura', jp: 'Jepang' };
+const GONE = 'Tidak ada lagi di daftar';
+const HIDDEN = ['Dilewati', 'Tutup'];
 const WAITING = ['Siap', 'Gagal'];
 const AFTER = ['Terkirim', 'Dibalas', 'Wawancara', 'Diterima', 'Ditolak'];
 
@@ -18,13 +20,14 @@ function siapkan() {
     const s = ss.getSheets()[0].setName('Lamaran');
     s.appendRow(COLS); s.setFrozenRows(1);
     const c = ss.insertSheet('Pengaturan');
-    c.getRange(1, 1, 7, 3).setValues([
+    c.getRange(1, 1, 8, 3).setValues([
       ['Isian', 'Nilai', 'Keterangan'],
       ['Nama lengkap', '', 'Sama seperti di paspor. Wajib.'],
       ['WhatsApp', '', "Dengan kode negara, contoh: '+62 812 0000 0000"],
-      ['Pengalaman', '', 'Satu atau dua kalimat bahasa Inggris. Harus sama dengan CV. Wajib.'],
+      ['Pengalaman', '', 'Satu paragraf bahasa Inggris. Harus sama dengan CV. Wajib.'],
       ['Gmail untuk melamar', '', 'Email ke restoran hanya bisa dikirim dari akun ini.'],
       ['Mode uji coba', 'YA', 'YA = email hanya dikirim ke diri sendiri. TIDAK = dikirim ke restoran.'],
+      ['Negara utama', 'nz', 'Lowongan negara ini masuk lebih dulu setiap pagi. Kode: nz, nl, au, ae, qa, sa, my. Kosong = semua sama.'],
       ['Maksimal kirim per hari', 15, '']]);
     c.setColumnWidth(2, 420);
     p.setProperty('SHEET', ss.getId());
@@ -33,7 +36,7 @@ function siapkan() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('setiapPagi').timeBased().everyDays(1).atHour(7).inTimezone(TZ).create();
   const n = ambilLowongan();
-  console.log('Selesai. %s lowongan masuk.\nSheet: %s\nFolder CV: %s', n.siap + n.cek,
+  console.log('Selesai. %s lowongan masuk.%s\nSheet: %s\nFolder CV: %s', n.siap + n.cek + n.seek, seekOn_() ? '\nSEEK: ' + seekStatus_() : '',
     SpreadsheetApp.openById(p.getProperty('SHEET')).getUrl(), DriveApp.getFolderById(p.getProperty('FOLDER')).getUrl());
 }
 
@@ -47,7 +50,7 @@ function settings_() {
   const v = book_().getSheetByName('Pengaturan').getDataRange().getValues(), o = {};
   v.slice(1).forEach(r => { o[String(r[0]).trim()] = String(r[1]).trim(); });
   return { name: o['Nama lengkap'] || '', phone: o['WhatsApp'] || '', experience: o['Pengalaman'] || '', account: mail_(o['Gmail untuk melamar']),
-    test: (o['Mode uji coba'] || 'YA').toUpperCase() !== 'TIDAK', max: Number(o['Maksimal kirim per hari']) || 15 };
+    test: (o['Mode uji coba'] || 'YA').toUpperCase() !== 'TIDAK', first: (o['Negara utama'] === undefined ? 'nz' : o['Negara utama']).toLowerCase(), max: Number(o['Maksimal kirim per hari']) || 15 };
 }
 // The leading apostrophe stores plain text, so an ad's title can never become a formula or a date.
 const text_ = v => (v === '' || v == null ? '' : "'" + v);
@@ -83,23 +86,37 @@ function cvs_() {
 const cvCode_ = cc => (GULF_CC.indexOf(cc) >= 0 ? 'GULF' : String(cc).toUpperCase());
 const cvFor_ = (all, cc) => all[cvCode_(cc)] || all.UMUM || null;
 
-// ---------- Email drafts ----------
+// ---------- Email drafts: interest first, then experience, visa last ----------
+// Drafts are written when the page loads, so better wording or new details reach every unsent one.
+// The Sheet holds an email's text only once it was sent, failed, or was typed there by hand.
+const PLACE = { nz: 'New Zealand', nl: 'the Netherlands', au: 'Australia', ae: 'the UAE', qa: 'Qatar', sa: 'Saudi Arabia', my: 'Malaysia', sg: 'Singapore', jp: 'Japan' };
+const VISA = {
+  nz: 'an Accredited Employer Work Visa (AEWV)', nl: 'a combined residence and work permit (GVVA)',
+  au: 'a Skills in Demand visa (subclass 482)', my: 'a foreign worker permit', sg: 'an S Pass',
+};
 function draft_(j, s) {
-  const visa = {
-    nz: (INDONESIAN.test(j.title + ' ' + j.company) ? 'the Indonesia Special Work Visa (Indonesian chef) or ' : '') + 'an Accredited Employer Work Visa (AEWV)', nl: 'a combined residence and work permit (GVVA)',
-    au: 'a Skills in Demand visa (subclass 482)', my: 'a foreign worker permit', sg: 'an S Pass',
-  }[j.cc] || 'an employment visa';
-  const role = j.title || 'Dim Sum Chef';
-  const open = j.vacancy === false
-    ? `I am a dim sum chef from Indonesia. I am writing to ask if ${j.company} has, or expects to have, an opening in the kitchen. I am open to any full-time chef position.`
-    : `I would like to apply for the ${role} position at ${j.agent ? 'the restaurant you are recruiting for' : j.company}.`;
+  const role = String(j.title || 'Chef').split(/\s+\|\s+/)[0].trim(), company = String(j.company).replace(/^careers at |^.* T\/A /i, '');
+  const named = !j.agent && !/^unknown employer$/i.test(company), open = j.vacancy !== false;
+  const asian = /^emp-/.test(j.id) || ASIAN.test(role + ' ' + company);
+  const visa = (j.cc === 'nz' && INDONESIAN.test(role + ' ' + company) ? 'the Indonesia Special Work Visa (Indonesian chef) or ' : '') + (VISA[j.cc] || 'an employment visa');
+  const interest = open
+    ? `I am writing to apply for the ${role} position${named ? ' at ' + company : ' you advertised'}. I am very interested in this role, and I would love to `
+      + (asian ? 'bring my dim sum and Chinese cuisine experience to your kitchen.' : 'bring my kitchen experience to your team.')
+    : `I am a dim sum chef from Indonesia, and I am very interested in working at ${company}. I would love to bring my experience to your kitchen, and I would like to ask if you have an opening now or in the near future. I am open to any full-time chef position.`;
   return {
-    subject: (j.vacancy === false ? 'Dim sum chef looking for a position' : `Application: ${role}`) + (s.name ? ` - ${s.name}` : ''),
-    body: ['Dear Hiring Manager,', open, s.experience,
-      `I currently live in Indonesia and do not have a work visa yet. I would need an employer who can support ${visa}. Could you please tell me if this is possible?`,
-      'My CV is attached. I would be glad to do a video interview.',
-      'Thank you for your time.', ['Kind regards,', s.name, s.phone && `WhatsApp: ${s.phone}`].filter(Boolean).join('\n')].filter(Boolean).join('\n\n'),
+    subject: (open ? `Application for ${role}` : 'Dim sum chef interested in joining your team') + (s.name ? ` - ${s.name}` : ''),
+    body: [named ? `Dear ${company} team,` : 'Dear Hiring Manager,', interest, s.experience,
+      asian || !open ? '' : 'My background is in dim sum and Chinese cuisine, and I am keen to learn your menu and your way of working.',
+      'I have attached my CV with more details. I would welcome the chance to talk with you by video call or WhatsApp.',
+      `I currently live in Indonesia and I am willing to relocate to ${PLACE[j.cc]}. To work there, I would need ${visa} supported by the employer. `
+        + (/^Iklan menyebut sponsor/.test(j.why || '') ? 'I saw that your advertisement mentions visa sponsorship, and I would be happy to send any documents you need.' : 'If this is something you can support, I would be very happy to hear from you.'),
+      'Thank you for your time and consideration.', ['Kind regards,', s.name, s.phone && `WhatsApp: ${s.phone}`].filter(Boolean).join('\n')].filter(Boolean).join('\n\n'),
   };
+}
+const OLD_DRAFT = /I would need an employer who can support .* Could you please tell me if this is possible\?/; // saved by the first version
+function textOf_(r, s) {
+  if (r.isi && !(r.status === 'Siap' && OLD_DRAFT.test(r.isi))) return { subject: r.subjek, body: r.isi };
+  return draft_({ id: r.id, cc: r.negara, title: r.posisi, company: r.perusahaan, agent: r.agen === 'YA', vacancy: r.jenis !== 'tanya', why: r.alasan }, s);
 }
 
 // ---------- Daily import ----------
@@ -121,53 +138,89 @@ function candidates_() {
   });
   return out.sort((a, b) => b.score - a.score);
 }
+// SEEK alerts are read only when the optional file seek-alert.gs has been added to this project.
+const seekOn_ = () => typeof bacaSeek_ === 'function';
+const seekStatus_ = () => PropertiesService.getScriptProperties().getProperty('SEEK') || 'belum pernah dibaca';
+function seekJobs_() {
+  if (!seekOn_()) return [];
+  let jobs = [], status;
+  try {
+    const r = bacaSeek_(); jobs = r.jobs;
+    status = `${r.mails} email SEEK dibaca, ${jobs.length} lowongan chef ditemukan` + (r.unread ? `. ${r.unread} email tidak bisa dibaca` : '');
+  } catch (e) { status = 'Gagal membaca email SEEK: ' + e.message; }
+  PropertiesService.getScriptProperties().setProperty('SEEK', status + ' (' + stamp_() + ')');
+  return jobs;
+}
+const box_ = (source, list) => (source === 'SEEK' ? 'seek' : list); // SEEK has its own daily limit
 function ambilLowongan() {
-  const found = candidates_();
+  const found = candidates_().concat(seekJobs_());
   return locked_(() => {
-    const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet), s = settings_();
+    const sheet = book_().getSheetByName('Lamaran'), rows = rows_(sheet), first = settings_().first;
+    found.sort((a, b) => (b.cc === first) - (a.cc === first)); // stable: best match first within each group
+    closeGone_(sheet, rows, found);
     const ids = new Set(rows.map(r => r.id)), keys = new Set(rows.map(r => r.kunci)), today = stamp_().slice(0, 10);
-    const added = { siap: 0, cek: 0 }, waiting = { siap: 0, cek: 0 }, already = { siap: 0, cek: 0 }, add = [];
-    rows.forEach(r => { if (WAITING.indexOf(r.status) >= 0) waiting[r.daftar]++; if (r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[r.daftar]++; });
+    const zero = () => ({ siap: 0, cek: 0, seek: 0 }), added = zero(), waiting = zero(), waitingFirst = zero(), already = zero(), add = [];
+    rows.forEach(r => { const b = box_(r.sumber, r.daftar); if (WAITING.indexOf(r.status) >= 0) { waiting[b]++; if (r.negara === first) waitingFirst[b]++; } if (r.status !== 'Tutup' && r.ditambahkan.slice(0, 10) === today && r.sumber !== 'Ditambah sendiri') already[b]++; });
     found.forEach(j => {
-      const k = key_(j.cc, j.title, j.company, j.agent && String(j.location || '').split(',')[0]);
-      if (ids.has(j.id) || keys.has(k) || already[j.list] + added[j.list] >= NEW_PER_DAY[j.list] || waiting[j.list] + added[j.list] >= MAX_WAITING[j.list]) return;
-      ids.add(j.id); keys.add(k); added[j.list]++; add.push(line_(j, s, k));
+      const b = box_(j.source, j.list), k = key_(j.cc, j.title, j.company, j.agent && String(j.location || '').split(',')[0]);
+      if (ids.has(j.id) || keys.has(k) || already[b] + added[b] >= NEW_PER_DAY[b] 
+        || (j.cc === first ? waitingFirst : waiting)[b] + added[b] >= MAX_WAITING[b]) return; // other countries never block the main one
+      ids.add(j.id); keys.add(k); added[b]++; add.push(line_(j, k));
     });
     if (add.length) sheet.getRange(sheet.getLastRow() + 1, 1, add.length, COLS.length).setValues(add);
     return added;
   });
 }
-function line_(j, s, key) {
-  const d = draft_(j, s);
+// Waiting cards whose ad has left the public list are closed, and reopened if the ad comes back.
+function closeGone_(sheet, rows, found) {
+  const listed = new Set(found.map(j => j.id)), alive = new Set(found.filter(j => /^[a-z]{2}-jb/.test(j.id)).map(j => j.cc));
+  rows.forEach(r => {
+    if (r.sumber === 'SEEK' && r.status === 'Siap' && daysSince_(r.ditambahkan) > 30) { r.status = 'Tutup'; save_(sheet, r.row, { status: 'Tutup', catatan: 'Lebih dari 30 hari' }); return; }
+    if (!/^[a-z]{2}-jb/.test(r.id) || !alive.has(r.negara)) return; // only feed jobs, and never when a country's feed is empty
+    const here = listed.has(r.id);
+    if (r.status === 'Siap' && !here) r.status = 'Tutup';
+    else if (r.status === 'Tutup' && r.catatan === GONE && here) r.status = 'Siap';
+    else return;
+    r.catatan = r.status === 'Tutup' ? GONE : '';
+    save_(sheet, r.row, { status: r.status, catatan: r.catatan });
+  });
+}
+function line_(j, key) {
   const o = { id: j.id, daftar: j.list, negara: j.cc, posisi: j.title, perusahaan: j.company, lokasi: j.location, link: j.url, sumber: j.source, alasan: j.why,
-    agen: j.agent ? 'YA' : '', jenis: j.vacancy === false ? 'tanya' : 'lamar', email: j.email, subjek: d.subject, isi: d.body, status: 'Siap', ditambahkan: stamp_(), kunci: key };
+    agen: j.agent ? 'YA' : '', jenis: j.vacancy === false ? 'tanya' : 'lamar', email: j.email, status: 'Siap', ditambahkan: stamp_(), kunci: key };
   return COLS.map(c => text_(o[c]));
 }
 function setiapPagi() {
   const n = ambilLowongan(), url = PropertiesService.getScriptProperties().getProperty('URL');
   const w = rows_(book_().getSheetByName('Lamaran')).filter(r => WAITING.indexOf(r.status) >= 0 && r.daftar === 'siap').length;
-  if (n.siap + n.cek === 0) return;
+  if (n.siap + n.cek + n.seek === 0) return;
   MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: `${w} lamaran siap diperiksa`,
-    body: `Pagi ini ada ${n.siap} lamaran baru dan ${n.cek} lowongan untuk dicek.\n\nBuka halaman lamaran:\n${url || '(buka halaman sekali dari HP, lalu tautan muncul di sini)'}` });
+    body: `Pagi ini ada ${n.siap} lamaran baru dan ${n.cek + n.seek} lowongan untuk dicek.\n\nBuka halaman lamaran:\n${url || '(buka halaman sekali dari HP, lalu tautan muncul di sini)'}` });
 }
 
 // ---------- Web page (only the owner can open it) ----------
 function doGet() {
-  PropertiesService.getScriptProperties().setProperty('URL', ScriptApp.getService().getUrl());
+  try { PropertiesService.getScriptProperties().setProperty('URL', ScriptApp.getService().getUrl()); } catch (e) { /* only used for the link in the morning email */ }
   return HtmlService.createHtmlOutput(PAGE).setTitle('Lamaran Chef').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
+// Returned as text: google.script.run hands the page null if any value (such as Infinity) cannot be passed on.
 function muat() {
+  const filter = PropertiesService.getUserProperties().getProperty('FILTER');
   const s = settings_(), all = cvs_(), rows = rows_(book_().getSheetByName('Lamaran'));
-  return {
-    test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
+  return JSON.stringify({
+    seek: seekOn_() ? seekStatus_() : '', first: s.first, filter: filter === 'semua' ? '' : filter || s.first, countries: COUNTRY, test: s.test, ready: !!(s.name && s.experience), experience: s.experience, name: s.name, phone: s.phone, account: s.account, me: Session.getEffectiveUser().getEmail(), max: s.max, sentToday: sentToday_(rows),
     sheet: book_().getUrl(), folder: DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER')).getUrl(),
-    items: rows.filter(r => r.status !== 'Dilewati').map(r => {
-      const cv = cvFor_(all, r.negara);
+    items: rows.filter(r => HIDDEN.indexOf(r.status) < 0).map(r => {
+      const cv = cvFor_(all, r.negara), d = textOf_(r, s);
       return { id: r.id, list: r.daftar, cc: r.negara, country: COUNTRY[r.negara] || r.negara, title: r.posisi, company: r.perusahaan, location: r.lokasi, url: r.link, source: r.sumber,
-        why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: r.subjek, body: r.isi, status: r.status, sent: r.dikirim, days: Math.floor(daysSince_(r.dikirim)), usedCv: r.cv, note: r.catatan,
+        why: r.alasan, agent: r.agen === 'YA', kind: r.jenis, to: r.email, subject: d.subject, body: d.body, status: r.status, sent: r.dikirim, days: r.dikirim ? Math.floor(daysSince_(r.dikirim)) : 0, usedCv: r.cv, note: r.catatan,
         cv: cv && { id: cv.id, name: cv.name, url: cv.url } };
     }),
-  };
+  });
+}
+function pilihNegara(cc) {
+  PropertiesService.getUserProperties().setProperty('FILTER', COUNTRY[cc] ? cc : 'semua');
+  return true;
 }
 function sentToday_(rows) {
   const t = stamp_().slice(0, 10);
@@ -212,11 +265,11 @@ function kirim(q) {
   });
 }
 function tandai(id, status) {
-  if (['Dilewati', 'Siap', 'Terkirim', 'Dibalas', 'Wawancara', 'Diterima', 'Ditolak'].indexOf(status) < 0) throw new Error('Status tidak dikenal.');
+  if (['Dilewati', 'Tutup', 'Siap', 'Terkirim', 'Dibalas', 'Wawancara', 'Diterima', 'Ditolak'].indexOf(status) < 0) throw new Error('Status tidak dikenal.');
   return locked_(() => {
     const sheet = book_().getSheetByName('Lamaran'), { all, r } = find_(sheet, id), c = { status };
-    if (status === 'Siap' && r.status !== 'Dilewati') throw new Error('Lamaran ini sudah diproses.');
-    if (status === 'Dilewati' && WAITING.indexOf(r.status) < 0) throw new Error('Lamaran ini sudah diproses.');
+    if (status === 'Siap' && HIDDEN.indexOf(r.status) < 0) throw new Error('Lamaran ini sudah diproses.');
+    if (HIDDEN.indexOf(status) >= 0 && WAITING.indexOf(r.status) < 0) throw new Error('Lamaran ini sudah diproses.');
     if (status === 'Terkirim' && WAITING.indexOf(r.status) >= 0) { // applied on the employer's own website
       const cv = cvFor_(cvs_(), r.negara); c.dikirim = stamp_(); c.catatan = 'Lewat situs'; c.cv = cv ? cv.name : ''; c.email = '';
     }
@@ -231,11 +284,10 @@ function tambah(q) {
     const sheet = book_().getSheetByName('Lamaran'), k = key_(cc, title, company);
     if (rows_(sheet).some(r => r.kunci === k)) throw new Error('Lowongan ini sudah ada di daftar.');
     const j = { id: 'own-' + Utilities.getUuid(), cc, title, company, location: '', url, source: 'Ditambah sendiri', email: mail_(q.email), list: 'siap', agent: false, why: 'Ditambah sendiri. Pastikan iklan menerima pelamar dari luar negeri.' };
-    sheet.getRange(sheet.getLastRow() + 1, 1, 1, COLS.length).setValues([line_(j, settings_(), k)]);
+    sheet.getRange(sheet.getLastRow() + 1, 1, 1, COLS.length).setValues([line_(j, k)]);
     return true;
   });
 }
-// Name, phone and experience go into every draft that is still waiting; edited text of sent mail is untouched.
 function simpan(q) {
   const name = String(q.name || '').trim(), phone = String(q.phone || '').trim();
   const account = mail_(q.account), me = mail_(Session.getEffectiveUser().getEmail());
@@ -244,13 +296,10 @@ function simpan(q) {
   if (!q.test && account !== me) throw new Error('Mode uji coba hanya bisa dimatikan di akun ' + (account || 'Gmail untuk melamar') + '. Halaman ini berjalan di ' + me + '.');
   return locked_(() => {
     const c = book_().getSheetByName('Pengaturan'), v = c.getDataRange().getValues();
-    const set = { 'Nama lengkap': name, WhatsApp: phone, Pengalaman: experience, 'Gmail untuk melamar': account, 'Mode uji coba': q.test ? 'YA' : 'TIDAK' };
-    v.forEach((r, i) => { if (set[r[0]] !== undefined) c.getRange(i + 1, 2).setValue(text_(set[r[0]])); });
-    SpreadsheetApp.flush();
-    const sheet = book_().getSheetByName('Lamaran'), s = settings_();
-    rows_(sheet).filter(r => WAITING.indexOf(r.status) >= 0).forEach(r => {
-      const d = draft_({ cc: r.negara, title: r.posisi, company: r.perusahaan, agent: r.agen === 'YA', vacancy: r.jenis !== 'tanya' }, s);
-      save_(sheet, r.row, { subjek: d.subject, isi: d.body });
+    const set = { 'Nama lengkap': name, WhatsApp: phone, Pengalaman: experience, 'Gmail untuk melamar': account, 'Mode uji coba': q.test ? 'YA' : 'TIDAK', 'Negara utama': COUNTRY[q.first] ? q.first : '' };
+    Object.keys(set).forEach(k => {
+      const i = v.findIndex(r => r[0] === k);
+      if (i >= 0) c.getRange(i + 1, 2).setValue(text_(set[k])); else c.appendRow([k, text_(set[k]), '']); // setting added after this install
     });
     return true;
   });

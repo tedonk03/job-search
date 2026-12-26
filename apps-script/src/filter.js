@@ -12,7 +12,7 @@ const TOO_SENIOR = /\b(head chef|executive|chef de cuisine|cdc|director|chef-?ko
 const NZ_NO_TEST = /\b(chef de partie|cdp|sous[ -]?chef)\b/i;
 const HOTELS = /\b(accor\w*|marriott|hilton|ihg|intercontinental|rosewood\w*|hyatt|four ?seasons|mandarin oriental|shangri.?la|rotana|jumeirah|fairmont|raffles|kempinski|atlantis|kerzner)\b/i;
 const MAX_AGE_DAYS = 45;
-const AGENT = /(employer sponsored jobs|red migration|recruit\w*|talent|staffing|migration|randstad|manpower)/i;
+const AGENT = /(employer sponsored jobs|resourcing|red migration|recruit\w*|talent|staffing|migration|randstad|manpower)/i;
 // New Zealand has a separate visa for up to 100 Indonesian chefs. The job itself must be as an "Indonesian chef",
 // so it is only raised for Indonesian kitchens: https://www.immigration.govt.nz/visas/indonesia-special-work-visa
 const INDONESIAN = /\bindonesian?\b/i;
