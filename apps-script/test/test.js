@@ -110,3 +110,34 @@ test('cards close when their ad leaves the list, reopen if it returns, and never
   w.app.tandai('nz-jb1', 'Tutup'); feed.jobs = [a, b]; w.app.ambilLowongan(); assert.equal(ids(), 'nz-jb2');
   w.app.tandai('nz-jb1', 'Siap'); assert.equal(ids(), 'nz-jb1,nz-jb2');
 });
+
+// Invented jobs in the order SEEK shows them: title, company, posted date (older ones only), place, pay (not always).
+const ads = [['Chef de Partie', 'Contoh Eats Limited', '', 'Orewa, Auckland', '$26 – $28 per hour'], ['Kitchen Staff', 'Ramen Contoh', '', 'Albany, Auckland', ''],
+  ['Chefs – Senior & Junior | New Opening', 'Buka Baru Ltd', '', 'Queenstown, Otago', 'Hourly rate + weekend allowance'], ['Head Chef', 'Hotel Contoh', '', 'Auckland CBD, Auckland', '$100k'],
+  ['Senior Chinese Chef', 'Contoh Recruitment Ltd', 'Posted on ' + new Date(Date.now() - 5 * 864e5).toUTCString().slice(5, 16), 'Auckland', '']];
+const esc = t => t.replace(/&/g, '&amp;').replace(/–/g, '&ndash;');
+const url = i => 'https://url.s.seek.co.nz/uni/ss/c/u001.x' + i + '?a=1&amp;b=2';
+const foot = '<table><tr><td><p>Take your next career step</p><p>Your destination for advice</p><a href="https://url.s.seek.co.nz/ss/c/y">Explore now</a></td></tr></table><p>Jobs you may have missed</p><a href="https://url.s.seek.co.nz/z">Unsubscribe</a><p>SEEK Limited</p><p>Cremorne</p>';
+const wrapped = '<style>p{a:b}</style><p>Hi,</p>' + ads.map((a, i) => `<a href="${url(i)}" style="x"><table><tr><td><h2><b>${esc(a[0])}</b></h2></td></tr>` + a.slice(1).filter(Boolean).map(l => `<tr><td>${esc(l)}</td></tr>`).join('') + '</table></a>').join('') + foot;
+const titled = '<p>Hi,</p>' + ads.map((a, i) => `<div><a href='${url(i)}'><span>${esc(a[0])}</span></a>` + a.slice(1).filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('') + '</div>').join('') + foot;
+const from = 'SEEK Job Alerts <jobmail@s.seek.co.nz>';
+
+for (const [name, html] of [['a whole card is the link', wrapped], ['only the title is the link', titled]]) test('SEEK alert, when ' + name, () => {
+  const w = ready({ jobs: { jobs: [job({ id: 'nz-jb1', title: 'Chef A', snippet: '' })] }, seek: [{ from, html }, { from, html }, { from: 'Fake <jobmail@evil.com>', html }] });
+  const got = w.state().items.filter(i => i.source === 'SEEK');
+  assert.equal(w.query, 'from:jobmail@s.seek.co.nz newer_than:7d');
+  assert.deepEqual(got.map(i => i.title).sort(), ['Chef de Partie', 'Chefs – Senior & Junior | New Opening', 'Senior Chinese Chef']);
+  const c = got.find(i => i.title === 'Chef de Partie');
+  assert.equal(c.company, 'Contoh Eats Limited'); assert.equal(c.location, 'Orewa, Auckland'); assert.equal(c.url, 'https://url.s.seek.co.nz/uni/ss/c/u001.x0?a=1&b=2');
+  assert.equal(c.list, 'cek'); assert.match(c.why, /\$26 – \$28 per hour/); assert.doesNotMatch(c.body, /mentions visa sponsorship/);
+  assert.ok(got.find(i => i.title === 'Senior Chinese Chef').agent);
+  assert.match(w.state().seek, /^2 email SEEK dibaca, 3 lowongan chef/);
+  w.app.ambilLowongan(); assert.equal(w.state().items.filter(i => i.source === 'SEEK').length, 3);
+});
+test('SEEK stays off without its file, and a Gmail problem never stops the rest', () => {
+  assert.equal(ready().state().seek, '');
+  const w = start({ employers: emp, jobs: { jobs: [] }, seek: [] }); w.failGmail = true; w.app.siapkan();
+  assert.equal(w.state().items.length, 2); assert.match(w.state().seek, /no permission/);
+  assert.match(ready({ seek: [{ from, html: '<p>New layout</p>' }] }).state().seek, /1 email tidak bisa dibaca/);
+  assert.doesNotMatch(require('fs').readFileSync(__dirname + '/../lamaran-chef.gs', 'utf8'), /Gmail(App)?\./); // or Google would ask every install for Gmail access
+});
