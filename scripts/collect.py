@@ -21,12 +21,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "docs" / "jobs.json"
-KEEP_DAYS = 30
+MAX_AGE_DAYS = 45      # drop ads posted longer ago than this
+MAX_MISSED_DAYS = 3    # drop ads that Jooble has not returned for this many days: most are closed
+PAGES = 2              # result pages per search; Jooble allows 100 calls a day per country key
 
 # Searches per Adzuna country code. Each entry is a "what" phrase.
 SEARCHES = {
     "nz": ["dim sum", "dimsum", "yum cha", "dumpling chef", "chinese chef", "cantonese chef", "asian chef",
-           "chef de partie", "sous chef"],
+           "chef de partie", "sous chef", "chef visa sponsorship", "chef accredited employer"],
     "au": ["dim sum", "dimsum", "yum cha", "dumpling chef", "chinese chef", "cantonese chef", "chef de partie"],
     "nl": ["dim sum", "chinese kok", "aziatische kok", "wok kok", "chinese chef"],
     "gb": ["dim sum chef"],
@@ -59,6 +61,8 @@ ASIAN_WORDS = re.compile(r"(\b(chinese|asian|cantonese|dim ?sum|yum ?cha|dumplin
 EXCLUDE = re.compile(r"\b(pastry|baker|bakery|ice cream|patissier|barista|nationality only|nationals only|"
                      r"saudi national|emirati only|uae national)\b", re.I)
 GULF = {"ae", "qa", "sa"}
+# Ads that Jooble files under the wrong country, e.g. Warrington in England as Warrington in Otago.
+WRONG_PLACE = {"nz": re.compile(r"£|\bwarrington\b", re.I)}
 SENIOR = re.compile(r"\b(sous|de partie|cdp|head chef|senior|lead|section)\b", re.I)
 
 
@@ -127,13 +131,19 @@ JOOBLE_ALT_LOCATIONS = {"jp": ["日本", "Japan", "東京都", ""]}
 def jooble(country, what, key):
     for loc in JOOBLE_ALT_LOCATIONS.get(country, [JOOBLE_LOCATION[country]]):
         res = _jooble(country, what, key, loc)
+        page = res
+        for n in range(2, PAGES + 1):
+            if len(page) < 50:
+                break
+            page = _jooble(country, what, key, loc, n)
+            res = res + page
         if res:
             return res
     return []
 
 
-def _jooble(country, what, key, location):
-    body = json.dumps({"keywords": what, "location": location, "ResultOnPage": 50}).encode()
+def _jooble(country, what, key, location, page=1):
+    body = json.dumps({"keywords": what, "location": location, "ResultOnPage": 50, "page": page}).encode()
     last = None
     for host in (f"https://{country}.jooble.org", "https://jooble.org"):
         req = urllib.request.Request(f"{host}/api/{key}", data=body, method="POST",
@@ -141,7 +151,7 @@ def _jooble(country, what, key, location):
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
                 data = json.load(r)
-            print(f"  jooble {host} '{what}' @ '{location}': {len(data.get('jobs', []))} jobs")
+            print(f"  jooble {host} '{what}' @ '{location}' p{page}: {len(data.get('jobs', []))} jobs")
             break
         except Exception as e:
             print(f"  jooble {host} '{what}' @ '{location}': {e}")
@@ -209,6 +219,29 @@ def score(j):
     return s
 
 
+def wrong_place(j):
+    rx = WRONG_PLACE.get(j["cc"])
+    return bool(rx and rx.search(f"{j['title']} {j['company']} {j.get('snippet', '')}"))
+
+
+def drop_stale(jobs, seen, ok, today):
+    """Split jobs into (still listed, gone). A day only counts as missed when that country's searches all worked."""
+    keep, gone = [], []
+    oldest = (datetime.fromisoformat(today) - timedelta(days=MAX_AGE_DAYS)).date().isoformat()
+    for j in jobs:
+        if j["id"] in seen:
+            j["last_seen"], j["missed"] = today, 0
+        elif j["cc"] in ok:
+            if "last_seen" not in j:  # stored before this check existed
+                old = j.get("first_seen", today) < (datetime.fromisoformat(today) - timedelta(days=2)).date().isoformat()
+                j["last_seen"], j["missed"] = j.get("first_seen", today), MAX_MISSED_DAYS if old else 0
+            elif j["last_seen"] != today and j.get("missed_day") != today:
+                j["missed"], j["missed_day"] = j.get("missed", 0) + 1, today
+        closed = j.get("missed", 0) >= MAX_MISSED_DAYS or (j.get("posted") or today) < oldest
+        (gone if closed else keep).append(j)
+    return keep, gone
+
+
 def load():
     if DATA.exists():
         return json.loads(DATA.read_text(encoding="utf-8"))
@@ -248,6 +281,8 @@ def main():
         return
     store = load()
     known = {j["id"]: j for j in store["jobs"]}
+    gone_before = store.get("gone", {})  # id -> first_seen, so a returning ad is not shown as new
+    seen, worked, failed = set(), set(), set()
     today = datetime.now(timezone(timedelta(hours=7))).date().isoformat()  # date in WIB
     new = []
     combos = [(n, f, cc, w) for n, f in srcs for cc, ph in SEARCHES.items() for w in ph]
@@ -256,20 +291,30 @@ def main():
             results = fetch(cc, what)
         except Exception as e:
             print(f"{name} {cc} '{what}': {e}")
+            failed.add(cc)
             continue
+        if results:
+            worked.add(cc)
         for raw in results:
             j = to_job(cc, raw)
             if not CHEF_WORDS.search(j["title"]):
                 continue
+            seen.add(j["id"])
             if j["id"] in known:
                 known[j["id"]].update({k: v for k, v in j.items() if k != "first_seen"})
                 continue
-            j["first_seen"] = today
+            j["first_seen"] = gone_before.get(j["id"], today)
             known[j["id"]] = j
-            new.append(j)
+            if j["first_seen"] == today:
+                new.append(j)
         time.sleep(1)
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).date().isoformat()
-    jobs = [j for j in known.values() if j.get("first_seen", today) >= cutoff and not EXCLUDE.search(j["title"])]
+    jobs = [j for j in known.values() if not EXCLUDE.search(j["title"]) and not wrong_place(j)]
+    jobs, closed = drop_stale(jobs, seen, worked - failed, today)
+    remember = (datetime.now(timezone.utc) - timedelta(days=90)).date().isoformat()
+    gone = {i: d for i, d in {**gone_before, **{j["id"]: j.get("first_seen", today) for j in closed}}.items() if d >= remember}
+    for j in jobs:
+        gone.pop(j["id"], None)
+    print(f"{len(closed)} no longer listed or too old, removed")
     for j in jobs:
         j["country"] = COUNTRY.get(j["cc"], j["country"])
         blob = f"{j['title']} {j.get('snippet', '')}"
@@ -285,7 +330,7 @@ def main():
     prev_run = store.get("run_date")
     new_today = len(new) + (store.get("new_count", 0) if prev_run == today else 0)
     store = {"updated": f"{wib.day} {bln} {wib.year} {wib:%H.%M} WIB", "run_date": today, "new_count": new_today,
-             "whatsapp_date": store.get("whatsapp_date"), "jobs": jobs}
+             "whatsapp_date": store.get("whatsapp_date"), "gone": gone, "jobs": jobs}
     print(f"{len(new)} new, {len(jobs)} total")
     if store.get("whatsapp_date") != today:
         today_new = [j for j in jobs if j.get("first_seen") == today]
